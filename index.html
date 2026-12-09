@@ -308,17 +308,7 @@
                         </div>
                     </div>
                     <!-- カレンダー色・記号凡例 -->
-                    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-slate-500 pb-2 mb-1.5 border-b border-slate-100">
-                        <span class="font-bold text-slate-700">見分け方:</span>
-                        <span class="inline-flex items-center gap-1"><span class="px-1 rounded bg-blue-600 text-white font-bold">📅予定</span> 塗りつぶし</span>
-                        <span class="inline-flex items-center gap-1"><span class="px-1 rounded bg-white border-l-2 border-blue-600 border border-slate-300 text-blue-800 font-bold">✅仕事</span> 白抜き枠</span>
-                        <span class="text-slate-300">|</span>
-                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span>仕事全般</span>
-                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>授業</span>
-                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>部活</span>
-                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-purple-500"></span>株式会社</span>
-                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>プライベート</span>
-                    </div>
+                    <div id="calendar-legend-bar" class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-slate-500 pb-2 mb-1.5 border-b border-slate-100"></div>
                     <!-- 曜日ヘッダー -->
                     <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 pb-1.5 border-b border-slate-100">
                         <div class="text-rose-500">日</div>
@@ -407,20 +397,20 @@
     <!-- ========================================== -->
     <!-- 4. スマホ専用：下部ナビゲーションバー -->
     <!-- ========================================== -->
-    <nav class="lg:hidden fixed bottom-3 inset-x-3 bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl z-40 flex justify-around py-1.5 pr-12 shadow-xl">
-        <button id="m-nav-tasks" class="flex flex-col items-center gap-0.5 px-2.5 py-1 text-indigo-600 font-bold text-[10px]">
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-40 flex justify-around py-1.5 shadow-lg">
+        <button id="m-nav-tasks" class="flex flex-col items-center gap-0.5 px-3 py-1 text-indigo-600 font-bold text-[10px]">
             <i class="fa-solid fa-list-check text-base"></i>
             <span>リスト</span>
         </button>
-        <button id="m-nav-cal" class="flex flex-col items-center gap-0.5 px-2.5 py-1 text-slate-500 font-medium text-[10px]">
+        <button id="m-nav-cal" class="flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500 font-medium text-[10px]">
             <i class="fa-regular fa-calendar-days text-base"></i>
             <span>カレンダー</span>
         </button>
-        <button id="m-nav-board" class="flex flex-col items-center gap-0.5 px-2.5 py-1 text-slate-500 font-medium text-[10px]">
+        <button id="m-nav-board" class="flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500 font-medium text-[10px]">
             <i class="fa-solid fa-grip text-base"></i>
             <span>領域別</span>
         </button>
-        <button id="m-nav-lessons" class="flex flex-col items-center gap-0.5 px-2.5 py-1 text-slate-500 font-medium text-[10px]">
+        <button id="m-nav-lessons" class="flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500 font-medium text-[10px]">
             <i class="fa-solid fa-chalkboard-user text-base"></i>
             <span>授業進度</span>
         </button>
@@ -705,11 +695,11 @@
                     <input type="text" id="new-project-icon" value="📌" maxlength="2" class="w-12 text-center rounded-xl border border-slate-200 px-2 py-2 text-xs">
                     <input type="text" id="new-project-name" placeholder="新しい領域名..." required class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-indigo-500">
                     <select id="new-project-color" class="rounded-xl border border-slate-200 px-2 py-2 text-xs bg-slate-50">
-                        <option value="blue">青色（仕事全般）</option>
-                        <option value="emerald">緑色（授業）</option>
-                        <option value="amber">橙色（部活）</option>
-                        <option value="purple">紫色（株式会社）</option>
-                        <option value="rose">桃色（プライベート）</option>
+                        <option value="blue">青色</option>
+                        <option value="emerald">緑色</option>
+                        <option value="amber">橙色</option>
+                        <option value="purple">紫色</option>
+                        <option value="rose">桃色</option>
                         <option value="indigo">藍紫色</option>
                         <option value="slate">灰色</option>
                     </select>
@@ -1095,11 +1085,6 @@
                     }
                 });
             } else {
-                // 既存のプロジェクト色も5領域名に合わせて補正
-                projects.forEach(p => {
-                    if (p.id === 'work' && p.color === 'slate') p.color = 'blue';
-                    if (p.id === 'class' && p.color === 'indigo') p.color = 'emerald';
-                });
                 items.forEach(item => {
                     if (item.category === 'student' && typeof item.studentShare === 'undefined') {
                         item.studentShare = true;
@@ -1802,6 +1787,22 @@
                 sel.innerHTML = projects.map(p => `<option value="${p.id}">${escapeHtml(p.icon)} ${escapeHtml(p.name)}</option>`).join('');
                 if (projects.some(p => p.id === prevVal)) sel.value = prevVal;
             });
+
+            // カレンダー凡例バーも最新の領域名・色に連動
+            const legendBar = document.getElementById('calendar-legend-bar');
+            if (legendBar) {
+                const pjLegends = projects.map(p => {
+                    const style = COLOR_STYLES[p.color] || COLOR_STYLES.blue;
+                    return `<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full ${style.dot}"></span>${escapeHtml(p.name)}</span>`;
+                }).join('');
+                legendBar.innerHTML = `
+                    <span class="font-bold text-slate-700">見分け方:</span>
+                    <span class="inline-flex items-center gap-1"><span class="px-1 rounded bg-blue-600 text-white font-bold">📅予定</span> 塗りつぶし</span>
+                    <span class="inline-flex items-center gap-1"><span class="px-1 rounded bg-white border-l-2 border-blue-600 border border-slate-300 text-blue-800 font-bold">✅仕事</span> 白抜き枠</span>
+                    <span class="text-slate-300">|</span>
+                    ${pjLegends}
+                `;
+            }
         }
 
         function renderSummary() {
@@ -2009,24 +2010,26 @@
 
                 const badgesHtml = dayItems.slice(0, 3).map(i => {
                     const style = getProjectColorStyle(i.projectId);
-                    const typeIcon = i.type === 'event' ? '📅' : '✅';
-                    const attMark = i.attendance ? '🧑‍💼' : '';
-                    const stuMark = i.studentShare ? '📢' : '';
-                    const prefix = `${typeIcon}${attMark}${stuMark}`;
+                    const leadMarkHtml = i.attendance
+                        ? `<span class="inline-block px-1 mr-0.5 rounded bg-orange-500 text-white text-[9px] font-extrabold leading-tight shadow-2xs">勤</span>`
+                        : i.studentShare
+                        ? `<span class="inline-block px-1 mr-0.5 rounded bg-pink-500 text-white text-[9px] font-extrabold leading-tight shadow-2xs">生</span>`
+                        : '';
 
                     if (i.subtle) {
-                        return `<div class="truncate text-[9px] font-medium px-1 rounded bg-slate-100/80 text-slate-400 border border-slate-200/60 ${i.completed ? 'line-through opacity-50' : ''}">${stuMark}${escapeHtml(i.title)}</div>`;
+                        return `<div class="truncate text-[10px] leading-tight font-medium px-1 py-0.5 rounded bg-slate-100/90 text-slate-500 border border-slate-200/70 ${i.completed ? 'line-through opacity-50' : ''}" title="${escapeHtml(i.title)}">${leadMarkHtml}${escapeHtml(i.title)}</div>`;
                     }
                     const badgeStyle = i.type === 'event' ? style.calEvent : style.calTask;
-                    return `<div class="truncate text-[9px] font-bold px-1 rounded ${badgeStyle} ${i.completed ? 'line-through opacity-45' : ''}">${prefix} ${escapeHtml(i.title)}</div>`;
+                    const attRing = i.attendance ? 'ring-1 ring-orange-400' : '';
+                    return `<div class="truncate text-[10px] leading-tight font-bold px-1 py-0.5 rounded ${badgeStyle} ${attRing} ${i.completed ? 'line-through opacity-45' : ''}" title="${escapeHtml(i.title)}">${leadMarkHtml}${escapeHtml(i.title)}</div>`;
                 }).join('');
 
                 cellsHtml += `
-                    <button data-date="${dateStr}" class="cal-day-cell min-h-[78px] p-1 rounded-xl border text-left flex flex-col justify-between transition ${isSelected ? 'border-indigo-600 bg-indigo-50/40 ring-1 ring-indigo-300' : hasWeekendAttendance ? 'border-sky-300 bg-sky-50/50 hover:border-sky-400' : eff.termStatus.isHoliday ? 'border-slate-100 bg-sky-50/30 hover:border-slate-300' : 'border-slate-100 bg-white hover:border-slate-300'}">
+                    <button data-date="${dateStr}" class="cal-day-cell min-h-[82px] p-0.5 sm:p-1 rounded-xl border text-left flex flex-col justify-between transition overflow-hidden ${isSelected ? 'border-indigo-600 bg-indigo-50/40 ring-1 ring-indigo-300' : hasWeekendAttendance ? 'border-orange-300 bg-orange-50/50 hover:border-orange-400' : eff.termStatus.isHoliday ? 'border-slate-100 bg-sky-50/30 hover:border-slate-300' : 'border-slate-100 bg-white hover:border-slate-300'}">
                         <div class="flex items-center justify-between w-full">
-                            <span class="text-[11px] font-bold w-5 h-5 flex items-center justify-center rounded-full ${isToday ? 'bg-indigo-600 text-white' : dateObj.getDay() === 0 ? 'text-rose-500' : dateObj.getDay() === 6 ? 'text-indigo-500' : 'text-slate-700'}">${day}</span>
+                            <span class="text-[11px] font-bold w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded-full ${isToday ? 'bg-indigo-600 text-white' : dateObj.getDay() === 0 ? 'text-rose-500' : dateObj.getDay() === 6 ? 'text-indigo-500' : 'text-slate-700'}">${day}</span>
                             <div class="flex items-center gap-0.5">
-                                ${hasWeekendAttendance ? `<span class="text-[8px] font-bold px-1 rounded bg-sky-600 text-white">出勤</span>` : ''}
+                                ${hasWeekendAttendance ? `<span class="text-[8px] font-bold px-1 rounded bg-orange-500 text-white">出勤</span>` : ''}
                                 ${hasScheduleChange
                                     ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-400/90 mr-0.5" title="${changeHint}"></span>`
                                     : (eff.termStatus.isHoliday && dateObj.getDay() >= 1 && dateObj.getDay() <= 5)
@@ -2035,7 +2038,7 @@
                                 }
                             </div>
                         </div>
-                        <div class="w-full space-y-0.5 mt-1 overflow-hidden">
+                        <div class="w-full space-y-0.5 mt-0.5 overflow-hidden">
                             ${badgesHtml}
                             ${dayItems.length > 3 ? `<div class="text-[9px] text-slate-400 font-bold pl-0.5">+他${dayItems.length - 3}件</div>` : ''}
                         </div>
@@ -3113,18 +3116,77 @@ ${rawText}`;
 
         function renderProjectManageList() {
             const listEl = document.getElementById('project-manage-list');
-            listEl.innerHTML = projects.map(p => {
+            const colorOptions = [
+                { val: 'blue', label: '青色' },
+                { val: 'emerald', label: '緑色' },
+                { val: 'amber', label: '橙色' },
+                { val: 'purple', label: '紫色' },
+                { val: 'rose', label: '桃色' },
+                { val: 'indigo', label: '藍紫色' },
+                { val: 'slate', label: '灰色' }
+            ];
+
+            listEl.innerHTML = projects.map((p, idx) => {
                 const style = COLOR_STYLES[p.color] || COLOR_STYLES.blue;
+                const optsHtml = colorOptions.map(o => `<option value="${o.val}" ${p.color === o.val ? 'selected' : ''}>${o.label}</option>`).join('');
                 return `
-                    <div class="flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
-                        <span class="font-bold text-slate-800 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full ${style.dot}"></span>${escapeHtml(p.name)}</span>
-                        ${projects.length > 1
-                            ? `<button data-id="${p.id}" class="del-pj-btn text-rose-600 hover:underline font-bold">削除</button>`
-                            : `<span class="text-[10px] text-slate-400">必須</span>`
-                        }
+                    <div class="flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                        <span class="font-bold text-slate-800 flex items-center gap-2 min-w-0 truncate">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${style.dot}"></span>
+                            <span class="truncate">${escapeHtml(p.name)}</span>
+                        </span>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <select data-id="${p.id}" class="change-pj-color-sel rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[11px] font-bold text-slate-700 focus:outline-none focus:border-indigo-500" title="色を変更">
+                                ${optsHtml}
+                            </select>
+                            <button type="button" data-idx="${idx}" class="move-pj-up-btn w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none" ${idx === 0 ? 'disabled' : ''} title="上へ移動">
+                                <i class="fa-solid fa-arrow-up text-[10px]"></i>
+                            </button>
+                            <button type="button" data-idx="${idx}" class="move-pj-down-btn w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none" ${idx === projects.length - 1 ? 'disabled' : ''} title="下へ移動">
+                                <i class="fa-solid fa-arrow-down text-[10px]"></i>
+                            </button>
+                            ${projects.length > 1
+                                ? `<button type="button" data-id="${p.id}" class="del-pj-btn ml-1 px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-bold">削除</button>`
+                                : `<span class="ml-1 text-[10px] text-slate-400">必須</span>`
+                            }
+                        </div>
                     </div>
                 `;
             }).join('');
+
+            listEl.querySelectorAll('.change-pj-color-sel').forEach(sel => {
+                sel.addEventListener('change', () => {
+                    const target = projects.find(p => p.id === sel.dataset.id);
+                    if (!target) return;
+                    target.color = sel.value;
+                    saveData();
+                    renderAll();
+                    renderProjectManageList();
+                    showToast(`「${target.name}」の色を変更しました`, 'success');
+                });
+            });
+
+            listEl.querySelectorAll('.move-pj-up-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.idx);
+                    if (idx <= 0) return;
+                    [projects[idx - 1], projects[idx]] = [projects[idx], projects[idx - 1]];
+                    saveData();
+                    renderAll();
+                    renderProjectManageList();
+                });
+            });
+
+            listEl.querySelectorAll('.move-pj-down-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.idx);
+                    if (idx >= projects.length - 1) return;
+                    [projects[idx], projects[idx + 1]] = [projects[idx + 1], projects[idx]];
+                    saveData();
+                    renderAll();
+                    renderProjectManageList();
+                });
+            });
 
             listEl.querySelectorAll('.del-pj-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
