@@ -218,12 +218,35 @@
         <!-- コンパクト件数サマリーバー -->
         <div id="summary-bar" class="mb-3 flex flex-wrap items-center gap-2 text-xs"></div>
 
-        <!-- 【ビューA】全体俯瞰（PC：左＝選択日の詳細＋仕事リスト / 右＝月間カレンダー全体） -->
+        <!-- 【ビューA】全体俯瞰（PC：左＝仕事リスト＋選択日の詳細 / 右＝月間カレンダー全体） -->
         <div id="split-view-container" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-            <!-- 左カラム：選択日の時間割・予定詳細 ＋ 優先度順タスクリスト -->
+            <!-- 左カラム：優先度順タスクリスト ＋ 選択日の時間割・予定詳細 -->
             <section id="tasks-section" class="lg:col-span-6 space-y-3">
-                <!-- 選択日の時間割（50分/45分・授業変更反映）＆ 予定・仕事詳細（PCでは左上に配置してスクロール不要に） -->
+                <!-- 表示モード切り替えタブ（🎯 今日やるべき仕事 ⇔ 📋 すべてのやるべき仕事） -->
+                <div class="bg-slate-200/70 p-1 rounded-2xl grid grid-cols-2 gap-1">
+                    <button type="button" id="tab-today-tasks-btn" class="py-1.5 px-3 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition flex items-center justify-center gap-1.5">
+                        <span>🎯 今日やるべき仕事</span>
+                        <span id="tab-today-count" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[11px]">0</span>
+                    </button>
+                    <button type="button" id="tab-all-tasks-btn" class="py-1.5 px-3 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
+                        <span>📋 すべてのやるべき仕事</span>
+                        <span id="tab-all-count" class="px-1.5 py-0.2 rounded-full bg-slate-300/70 text-slate-700 text-[11px]">0</span>
+                    </button>
+                </div>
+
+                <!-- 一覧セクション見出し -->
+                <div class="flex items-center justify-between px-1">
+                    <h2 id="list-section-heading" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <i class="fa-solid fa-bullseye text-indigo-600"></i> <span>今日やるべき仕事（締切が今日・期限超過）</span>
+                    </h2>
+                    <span id="list-mode-hint" class="text-[11px] text-slate-400">※ 予定は右カレンダーに表示中</span>
+                </div>
+
+                <!-- 優先度順タスク・予定リスト -->
+                <div id="task-list-container" class="space-y-2"></div>
+
+                <!-- 選択日の時間割（50分/45分・授業変更反映）＆ 予定・仕事詳細（左下に配置） -->
                 <div id="selected-date-detail-card" class="bg-white rounded-2xl border border-indigo-200/80 p-3.5 shadow-sm space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
                         <div>
@@ -254,59 +277,32 @@
                         <div id="selected-day-tasks" class="space-y-1.5"></div>
                     </div>
                 </div>
-
-                <!-- 表示モード切り替えタブ（🎯 今日やるべき仕事 ⇔ 📋 すべてのやるべき仕事） -->
-                <div class="bg-slate-200/70 p-1 rounded-2xl grid grid-cols-2 gap-1">
-                    <button type="button" id="tab-today-tasks-btn" class="py-1.5 px-3 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition flex items-center justify-center gap-1.5">
-                        <span>🎯 今日やるべき仕事</span>
-                        <span id="tab-today-count" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[11px]">0</span>
-                    </button>
-                    <button type="button" id="tab-all-tasks-btn" class="py-1.5 px-3 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
-                        <span>📋 すべてのやるべき仕事</span>
-                        <span id="tab-all-count" class="px-1.5 py-0.2 rounded-full bg-slate-300/70 text-slate-700 text-[11px]">0</span>
-                    </button>
-                </div>
-
-                <!-- 一覧セクション見出し -->
-                <div class="flex items-center justify-between px-1">
-                    <h2 id="list-section-heading" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                        <i class="fa-solid fa-bullseye text-indigo-600"></i> <span>今日やるべき仕事（締切が今日・期限超過）</span>
-                    </h2>
-                    <span id="list-mode-hint" class="text-[11px] text-slate-400">※ 予定は右カレンダーに表示中</span>
-                </div>
-
-                <!-- 優先度順タスク・予定リスト -->
-                <div id="task-list-container" class="space-y-2"></div>
             </section>
 
-            <!-- 右カラム：月間カレンダー全体像（スクロールなしで全体を見渡せる配置） -->
-            <section id="calendar-section" class="hidden lg:block lg:col-span-6 space-y-3">
-                <!-- 月間カレンダーカード -->
-                <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <!-- 右カラム：月間カレンダー全体 -->
+            <section id="calendar-section" class="lg:col-span-6 space-y-3">
+                <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
                         <div class="flex items-center gap-2">
-                            <h2 id="calendar-month-label" class="text-sm font-bold text-slate-800">2026年 12月</h2>
+                            <h2 id="calendar-month-label" class="text-sm sm:text-base font-bold text-slate-800">2026年 12月</h2>
                             <button id="cal-today-btn" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-600 transition">今日</button>
                         </div>
                         <div class="flex items-center gap-1">
-                            <button id="cal-prev-btn" class="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-600"><i class="fa-solid fa-chevron-left text-xs"></i></button>
-                            <button id="cal-next-btn" class="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-600"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+                            <button id="cal-prev-btn" class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+                            <button id="cal-next-btn" class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-chevron-right text-xs"></i></button>
                         </div>
                     </div>
-                    <!-- カレンダー色・記号凡例 -->
-                    <div id="calendar-legend-bar" class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-slate-500 pb-2 mb-1.5 border-b border-slate-100"></div>
+
+                    <!-- カレンダー見分け方凡例 -->
+                    <div id="calendar-legend-bar" class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2 pb-1.5 border-b border-slate-100 text-[10px] text-slate-600"></div>
+
                     <!-- 曜日ヘッダー（月曜始まり） -->
-                    <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 pb-1.5 border-b border-slate-100">
-                        <div>月</div>
-                        <div>火</div>
-                        <div>水</div>
-                        <div>木</div>
-                        <div>金</div>
-                        <div class="text-indigo-500">土</div>
-                        <div class="text-rose-500">日</div>
+                    <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-500 mb-1">
+                        <div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div class="text-indigo-500">土</div><div class="text-rose-500">日</div>
                     </div>
+
                     <!-- カレンダーグリッド -->
-                    <div id="calendar-grid" class="grid grid-cols-7 gap-1 pt-1.5"></div>
+                    <div id="calendar-grid" class="grid grid-cols-7 gap-1"></div>
                 </div>
             </section>
         </div>
