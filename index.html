@@ -1756,13 +1756,13 @@
 
         function isEventSlotText(subj) {
             if (!subj) return false;
-            return subj.startsWith('【イベント】') || subj.startsWith('【関係外】') || subj.includes('練習') || subj.includes('体育祭') || subj.includes('文化祭') || subj.includes('球技大会') || subj.includes('行事') || subj.includes('式典') || subj.includes('集会');
+            return subj.startsWith('【イベント】') || subj.startsWith('【関係外】') || subj.startsWith('【なし】') || subj.startsWith('【休講】') || subj.includes('練習') || subj.includes('体育祭') || subj.includes('文化祭') || subj.includes('球技大会') || subj.includes('行事') || subj.includes('式典') || subj.includes('集会');
         }
 
         function isUnrelatedEventSlot(subj, isUnrelatedFlag) {
             if (isUnrelatedFlag) return true;
             if (!subj) return false;
-            return subj.startsWith('【関係外】');
+            return subj.startsWith('【関係外】') || subj.startsWith('【なし】') || subj.startsWith('【休講】');
         }
 
         function formatDisplaySlotSubject(subj) {
@@ -2245,7 +2245,11 @@
                 const sourceBadgeHtml = slot.sourceSlotText
                     ? `<span class="inline-block px-1.5 py-0.2 rounded text-[10px] font-extrabold mr-1 ${slot.isUnrelated ? 'bg-slate-200 text-slate-600' : 'bg-amber-200/90 text-amber-950'}">${escapeHtml(slot.sourceSlotText)}</span>`
                     : '';
-                const suffixIcon = slot.isUnrelated
+                const isCancelledSlot = slot.subject && (slot.subject.startsWith('【なし】') || slot.subject.startsWith('【休講】'));
+                const cleanSubjText = isCancelledSlot ? slot.subject.replace(/^【(なし|休講)】\s*/, '') : slot.subject;
+                const suffixIcon = isCancelledSlot
+                    ? ' <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-200 text-slate-600 font-bold ml-1">🚫 なし</span>'
+                    : slot.isUnrelated
                     ? (slot.subject ? ' <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-200 text-slate-600 font-bold ml-1">関係外</span>' : '')
                     : slot.isEvent
                     ? ' 🎪'
@@ -2260,7 +2264,7 @@
                             <span class="text-[11px] font-mono text-slate-400">${slot.start}〜${slot.end}</span>
                         </div>
                         <span class="font-bold ${textClass} text-right">
-                            ${sourceBadgeHtml}${slot.subject ? escapeHtml(slot.subject) : (eff.termStatus.isHoliday ? '長期休業' : (slot.sourceSlotText ? '空き（関係外）' : '空き'))}${suffixIcon}
+                            ${sourceBadgeHtml}${cleanSubjText ? (isCancelledSlot ? `<span class="line-through text-slate-400">${escapeHtml(cleanSubjText)}</span>` : escapeHtml(cleanSubjText)) : (eff.termStatus.isHoliday ? '長期休業' : (slot.sourceSlotText ? '空き（関係外）' : '空き'))}${suffixIcon}
                         </span>
                     </div>
                 `;
@@ -3045,6 +3049,10 @@
                             <div class="flex items-center gap-1.5 min-w-0">
                                 <span class="font-bold text-slate-700 shrink-0">${slot.period}限</span>
                                 <span class="text-[10px] text-slate-400 truncate">基本: ${escapeHtml(slot.subject || '空き')}</span>
+                                ${slot.subject && !slot.subject.startsWith('【なし】') && !slot.subject.startsWith('【休講】')
+                                    ? `<button type="button" data-p="${slot.period}" data-base="${escapeHtml(slot.subject)}" class="ov-cancel-class-btn px-1.5 py-0.5 rounded bg-slate-200/80 hover:bg-rose-100 text-slate-600 hover:text-rose-700 text-[10px] font-bold shrink-0 transition" title="もともとの授業をなしにします">🚫 なし</button>`
+                                    : ''
+                                }
                             </div>
                             <div class="flex items-center gap-1 shrink-0">
                                 <span class="text-[10px] font-bold text-amber-800">振替元:</span>
@@ -3065,6 +3073,23 @@
                     </div>
                 `;
             }).join('');
+
+            listEl.querySelectorAll('.ov-cancel-class-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const pStr = btn.dataset.p;
+                    const baseSubj = btn.dataset.base || '';
+                    const inp = document.querySelector(`.ov-period-inp[data-p="${pStr}"]`);
+                    const unrelCb = document.querySelector(`.ov-unrelated-cb[data-p="${pStr}"]`);
+                    if (!inp) return;
+                    if (inp.value.startsWith('【なし】') || inp.value.startsWith('【休講】')) {
+                        inp.value = '';
+                        if (unrelCb) unrelCb.checked = false;
+                    } else {
+                        inp.value = `【なし】${baseSubj}`;
+                        if (unrelCb) unrelCb.checked = true;
+                    }
+                });
+            });
 
             document.getElementById('day-override-modal').classList.remove('hidden');
         });
