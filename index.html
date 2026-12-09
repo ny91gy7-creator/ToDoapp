@@ -574,8 +574,12 @@
                 <div class="bg-rose-50/60 border border-rose-200 rounded-xl p-3 space-y-2">
                     <label class="block text-xs font-bold text-rose-900">🎪 イベントへ一括変更（1日単位・半日単位）</label>
                     <div class="flex gap-1.5">
-                        <input type="text" id="bulk-event-name" placeholder="例: 体育祭練習 / 文化祭準備 / 球技大会" class="flex-1 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs focus:outline-none focus:border-rose-500">
+                        <input type="text" id="bulk-event-name" placeholder="例: 体育祭練習 / 文化祭準備 / 他学年行事" class="flex-1 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs focus:outline-none focus:border-rose-500">
                     </div>
+                    <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 cursor-pointer bg-white/80 px-2.5 py-1.5 rounded-lg border border-slate-200">
+                        <input type="checkbox" id="bulk-event-unrelated" class="rounded text-slate-600">
+                        <span>⬜ 自分に関係ないイベント（時間割をグレー表示にする）</span>
+                    </label>
                     <div class="grid grid-cols-3 gap-1.5 pt-0.5">
                         <button type="button" id="apply-event-full-btn" class="py-1.5 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition">1日すべて変更</button>
                         <button type="button" id="apply-event-am-btn" class="py-1.5 px-2 rounded-lg bg-white hover:bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-bold transition">午前(1〜4限)</button>
@@ -1752,7 +1756,18 @@
 
         function isEventSlotText(subj) {
             if (!subj) return false;
-            return subj.startsWith('【イベント】') || subj.includes('練習') || subj.includes('体育祭') || subj.includes('文化祭') || subj.includes('球技大会') || subj.includes('行事') || subj.includes('式典') || subj.includes('集会');
+            return subj.startsWith('【イベント】') || subj.startsWith('【関係外】') || subj.includes('練習') || subj.includes('体育祭') || subj.includes('文化祭') || subj.includes('球技大会') || subj.includes('行事') || subj.includes('式典') || subj.includes('集会');
+        }
+
+        function isUnrelatedEventSlot(subj, isUnrelatedFlag) {
+            if (isUnrelatedFlag) return true;
+            if (!subj) return false;
+            return subj.startsWith('【関係外】');
+        }
+
+        function formatDisplaySlotSubject(subj) {
+            if (!subj) return '';
+            return subj.replace(/^【関係外】\s*/, '');
         }
 
         function getEffectiveScheduleForDate(dateStr) {
@@ -1772,15 +1787,19 @@
                     ? (baseTimetable[String(effectiveDow)][String(p)] || '')
                     : '';
                 const hasOverridePeriod = override.periods && Object.prototype.hasOwnProperty.call(override.periods, String(p)) && override.periods[String(p)] !== '';
-                const subject = hasOverridePeriod ? override.periods[String(p)] : baseSubject;
-                const isEvent = isEventSlotText(subject);
+                const rawSubject = hasOverridePeriod ? override.periods[String(p)] : baseSubject;
+                const isUnrelatedFlag = Boolean(override.unrelatedPeriods && override.unrelatedPeriods[String(p)]);
+                const isUnrelated = isUnrelatedEventSlot(rawSubject, isUnrelatedFlag);
+                const subject = formatDisplaySlotSubject(rawSubject);
+                const isEvent = isEventSlotText(rawSubject) || isUnrelated;
                 schedule.push({
                     period: p,
                     start: bell.start,
                     end: bell.end,
                     subject,
                     isChanged: hasOverridePeriod,
-                    isEvent
+                    isEvent,
+                    isUnrelated
                 });
             }
 
@@ -2199,18 +2218,43 @@
             `;
 
             const ttContainer = document.getElementById('selected-day-timetable');
-            const regularSlotsHtml = eff.schedule.map(slot => `
-                <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border text-xs ${slot.isEvent ? 'bg-rose-50 border-rose-300' : slot.isChanged ? 'bg-amber-50 border-amber-300' : slot.subject ? 'bg-slate-50 border-slate-200' : 'bg-white border-slate-100 opacity-60'}">
-                    <div class="flex items-center gap-2.5 shrink-0">
-                        <span class="font-bold text-slate-600 w-8">${slot.period}限</span>
-                        <span class="text-[11px] font-mono text-slate-400">${slot.start}〜${slot.end}</span>
+            const regularSlotsHtml = eff.schedule.map(slot => {
+                const rowClass = slot.isUnrelated
+                    ? 'bg-slate-100/80 border-slate-200/80 text-slate-500'
+                    : slot.isEvent
+                    ? 'bg-rose-50 border-rose-300'
+                    : slot.isChanged
+                    ? 'bg-amber-50 border-amber-300'
+                    : slot.subject
+                    ? 'bg-slate-50 border-slate-200'
+                    : 'bg-white border-slate-100 opacity-60';
+                const textClass = slot.isUnrelated
+                    ? 'text-slate-500 font-medium'
+                    : slot.isEvent
+                    ? 'text-rose-800'
+                    : slot.isChanged
+                    ? 'text-amber-900'
+                    : 'text-slate-800';
+                const suffixIcon = slot.isUnrelated
+                    ? ' <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-200 text-slate-600 font-bold ml-1">関係外</span>'
+                    : slot.isEvent
+                    ? ' 🎪'
+                    : slot.isChanged
+                    ? ' 🔄'
+                    : '';
+
+                return `
+                    <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border text-xs ${rowClass}">
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <span class="font-bold ${slot.isUnrelated ? 'text-slate-400' : 'text-slate-600'} w-8">${slot.period}限</span>
+                            <span class="text-[11px] font-mono text-slate-400">${slot.start}〜${slot.end}</span>
+                        </div>
+                        <span class="font-bold ${textClass} text-right">
+                            ${slot.subject ? escapeHtml(slot.subject) : (eff.termStatus.isHoliday ? '長期休業' : '空き')}${suffixIcon}
+                        </span>
                     </div>
-                    <span class="font-bold ${slot.isEvent ? 'text-rose-800' : slot.isChanged ? 'text-amber-900' : 'text-slate-800'} text-right">
-                        ${slot.subject ? escapeHtml(slot.subject) : (eff.termStatus.isHoliday ? '長期休業' : '空き')}
-                        ${slot.isEvent ? ' 🎪' : slot.isChanged ? ' 🔄' : ''}
-                    </span>
-                </div>
-            `).join('');
+                `;
+            }).join('');
 
             const extraSlotsHtml = eff.extraLessons.map(ex => `
                 <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 text-xs">
@@ -2892,14 +2936,18 @@
         // 授業変更・イベント一括変更モーダル
         function applyBulkEventToPeriods(targetPeriods) {
             const rawName = document.getElementById('bulk-event-name').value.trim() || '学校行事・イベント';
-            const label = rawName.startsWith('【イベント】') ? rawName : `【イベント】${rawName}`;
+            const isUnrelated = document.getElementById('bulk-event-unrelated').checked;
+            const cleanedName = rawName.replace(/^【(イベント|関係外)】\s*/, '');
+            const label = isUnrelated ? `【関係外】${cleanedName}` : `【イベント】${cleanedName}`;
             document.querySelectorAll('.ov-period-inp').forEach(inp => {
                 const pNum = Number(inp.dataset.p);
                 if (targetPeriods.includes(pNum)) {
                     inp.value = label;
+                    const cb = document.querySelector(`.ov-unrelated-cb[data-p="${pNum}"]`);
+                    if (cb) cb.checked = isUnrelated;
                 }
             });
-            showToast(`${targetPeriods[0]}〜${targetPeriods[targetPeriods.length - 1]}限に「${label}」をセットしました（「保存」で確定）`);
+            showToast(`${targetPeriods[0]}〜${targetPeriods[targetPeriods.length - 1]}限に「${cleanedName}」をセットしました（「保存」で確定）`);
         }
 
         document.getElementById('apply-event-full-btn').addEventListener('click', () => applyBulkEventToPeriods([1, 2, 3, 4, 5, 6, 7]));
@@ -2955,6 +3003,7 @@
         document.getElementById('open-day-override-btn').addEventListener('click', () => {
             document.getElementById('override-modal-title').textContent = `${selectedDateStr} の授業変更・イベント・時制設定`;
             document.getElementById('bulk-event-name').value = '';
+            document.getElementById('bulk-event-unrelated').checked = false;
             const ov = dayOverrides[selectedDateStr] || {};
             document.getElementById('override-bell-mode').value = ov.bellMode || '50';
             document.getElementById('override-day-of-week').value = ov.dayOfWeek || '';
@@ -2964,12 +3013,17 @@
             const eff = getEffectiveScheduleForDate(selectedDateStr);
             const listEl = document.getElementById('override-periods-list');
             listEl.innerHTML = eff.schedule.map(slot => {
-                const curVal = (ov.periods && ov.periods[String(slot.period)]) || '';
+                const rawVal = (ov.periods && ov.periods[String(slot.period)]) || '';
+                const isUnrel = Boolean((ov.unrelatedPeriods && ov.unrelatedPeriods[String(slot.period)]) || rawVal.startsWith('【関係外】'));
+                const displayVal = rawVal.replace(/^【関係外】\s*/, '');
                 return `
-                    <div class="flex items-center gap-2 text-xs">
-                        <span class="font-bold w-10 text-slate-600">${slot.period}限</span>
-                        <span class="text-[11px] text-slate-400 w-24 truncate">基本: ${escapeHtml(slot.subject || '空き')}</span>
-                        <input type="text" data-p="${slot.period}" value="${escapeHtml(curVal)}" placeholder="変更後の教科 または イベント名" class="ov-period-inp flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs focus:outline-none focus:border-amber-500">
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <span class="font-bold w-9 text-slate-600 shrink-0">${slot.period}限</span>
+                        <span class="text-[10px] text-slate-400 w-20 truncate shrink-0">基本: ${escapeHtml(slot.subject || '空き')}</span>
+                        <input type="text" data-p="${slot.period}" value="${escapeHtml(displayVal)}" placeholder="変更後の教科 または イベント名" class="ov-period-inp flex-1 min-w-0 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs focus:outline-none focus:border-amber-500">
+                        <label class="flex items-center gap-1 text-[10px] font-bold text-slate-500 whitespace-nowrap cursor-pointer px-1.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200" title="チェックすると時間割上でグレー表示になります">
+                            <input type="checkbox" data-p="${slot.period}" class="ov-unrelated-cb rounded text-slate-600" ${isUnrel ? 'checked' : ''}> 関係なし
+                        </label>
                     </div>
                 `;
             }).join('');
@@ -2981,9 +3035,18 @@
             const bellMode = document.getElementById('override-bell-mode').value;
             const dayOfWeek = document.getElementById('override-day-of-week').value;
             const periods = {};
+            const unrelatedPeriods = {};
             document.querySelectorAll('.ov-period-inp').forEach(inp => {
-                if (inp.value.trim()) {
-                    periods[inp.dataset.p] = inp.value.trim();
+                const val = inp.value.trim();
+                if (val) {
+                    const p = inp.dataset.p;
+                    const isUnrel = document.querySelector(`.ov-unrelated-cb[data-p="${p}"]`)?.checked;
+                    if (isUnrel) {
+                        unrelatedPeriods[p] = true;
+                        periods[p] = val.startsWith('【関係外】') ? val : `【関係外】${val.replace(/^【イベント】\s*/, '')}`;
+                    } else {
+                        periods[p] = val;
+                    }
                 }
             });
             const cleanedExtra = tempOverrideExtraLessons.filter(ex => ex.className && ex.className.trim());
@@ -2991,7 +3054,7 @@
             if (bellMode === '50' && !dayOfWeek && Object.keys(periods).length === 0 && cleanedExtra.length === 0) {
                 delete dayOverrides[selectedDateStr];
             } else {
-                dayOverrides[selectedDateStr] = { bellMode, dayOfWeek, periods, extraLessons: cleanedExtra };
+                dayOverrides[selectedDateStr] = { bellMode, dayOfWeek, periods, unrelatedPeriods, extraLessons: cleanedExtra };
             }
 
             saveData();
