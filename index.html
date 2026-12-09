@@ -2184,19 +2184,52 @@
                     })
                     .sort((a, b) => (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99'));
 
+                const cardsHtml = pjItems.map(item => {
+                    const isOverdue = !item.completed && !item.subtle && item.date && item.date < todayStr;
+                    const shortDate = item.date ? item.date.slice(5).replace('-', '/') : '';
+                    return `
+                        <div class="rounded-xl border ${item.mustAttend && !item.completed ? 'bg-red-50/40 border-red-400' : 'bg-white border-slate-200'} px-2.5 py-2 shadow-2xs transition hover:shadow-sm ${item.completed ? 'opacity-55' : ''}">
+                            <div class="flex items-start gap-2">
+                                <input type="checkbox" data-id="${item.id}" class="toggle-complete-cb mt-0.5 w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0" ${item.completed ? 'checked' : ''}>
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-start justify-between gap-1">
+                                        <p class="text-xs font-bold text-slate-800 leading-snug break-words ${item.completed ? 'line-through text-slate-400' : ''}">
+                                            <span class="mr-0.5">${item.mustAttend ? '🚨' : item.type === 'event' ? '📅' : '✅'}</span>${escapeHtml(item.title)}
+                                        </p>
+                                        <div class="flex items-center shrink-0 -mr-1 -mt-0.5">
+                                            <button data-id="${item.id}" class="edit-item-btn p-1 text-slate-400 hover:text-indigo-600 rounded" title="編集">
+                                                <i class="fa-solid fa-pen text-[10px]"></i>
+                                            </button>
+                                            <button data-id="${item.id}" class="delete-item-btn p-1 text-slate-400 hover:text-rose-600 rounded" title="削除">
+                                                <i class="fa-solid fa-trash text-[10px]"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    ${(shortDate || item.memo) ? `
+                                        <div class="flex items-center gap-2 mt-0.5 text-[10px] text-slate-500">
+                                            ${shortDate ? `<span class="font-bold shrink-0 ${isOverdue ? 'text-rose-600' : 'text-slate-500'}">${shortDate}${item.time ? ' ' + item.time : ''}</span>` : ''}
+                                            ${item.memo ? `<span class="truncate text-amber-700" title="${escapeHtml(item.memo)}">📝 ${escapeHtml(item.memo)}</span>` : ''}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
                 return `
-                    <div class="bg-slate-100/80 rounded-2xl border border-slate-200 p-2.5 flex flex-col gap-2.5">
-                        <div class="flex items-center justify-between px-2.5 py-2 rounded-xl border ${style.boardHeader}">
+                    <div class="bg-slate-100/80 rounded-2xl border border-slate-200 p-2 flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl border ${style.boardHeader}">
                             <h3 class="text-xs font-bold flex items-center gap-1.5">
                                 <span class="w-2.5 h-2.5 rounded-full ${style.dot}"></span>
                                 <span>${escapeHtml(pj.name)}</span>
                             </h3>
-                            <span class="px-2 py-0.5 rounded-full bg-white text-[11px] font-bold text-slate-700 border border-slate-200">${pjItems.length}</span>
+                            <span class="px-1.5 py-0.2 rounded-full bg-white text-[10px] font-bold text-slate-700 border border-slate-200">${pjItems.length}</span>
                         </div>
-                        <div class="space-y-2">
+                        <div class="space-y-1.5">
                             ${pjItems.length === 0
-                                ? `<p class="text-[11px] text-slate-400 text-center py-4">予定・仕事なし</p>`
-                                : pjItems.map(createTaskCardHtml).join('')
+                                ? `<p class="text-[11px] text-slate-400 text-center py-3">予定・仕事なし</p>`
+                                : cardsHtml
                             }
                         </div>
                     </div>
