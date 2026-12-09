@@ -196,6 +196,7 @@
                 <input type="date" id="m-end-date" class="rounded-lg border border-slate-200 px-2 py-1 bg-slate-50 text-slate-700" title="終了日（複数日一括登録用・任意）">
                 <input type="time" id="m-time" class="rounded-lg border border-slate-200 px-2 py-1 bg-slate-50 text-slate-700">
                 <select id="m-project" class="rounded-lg border border-slate-200 px-2 py-1 bg-slate-50 text-slate-700 font-bold" title="色分け領域"></select>
+                <button type="button" id="m-must-attend-btn" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap" title="中学校訪問・校長面談など絶対に時間をずらせない約束">🚨絶対参加</button>
                 <button type="button" id="m-attendance-btn" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap" title="休日の検定監督・部活など自分が出勤/参加する場合ON">🧑‍💼出勤・対応</button>
                 <button type="button" id="m-student-share-btn" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap" title="生徒連絡まとめに載せる場合ON">📢生徒共有</button>
                 <button type="button" id="m-subtle-btn" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap" title="リストに出さずカレンダーに薄く表示">🔕控えめ</button>
@@ -242,6 +243,10 @@
                                 <input type="time" id="pc-time" class="bg-transparent text-xs text-slate-700 focus:outline-none">
                             </div>
                             <select id="pc-project" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:outline-none" title="カレンダーの色分け領域"></select>
+                            <label class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-red-300 bg-red-50/80 cursor-pointer hover:bg-red-100 transition select-none" title="中学校訪問・校長面談など、自分が絶対に出るべき時間をずらせない約束">
+                                <input type="checkbox" id="pc-must-attend" class="rounded text-red-600">
+                                <span class="font-bold text-red-800">🚨 絶対参加</span>
+                            </label>
                             <label class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50/70 cursor-pointer hover:bg-sky-100 transition select-none" title="休日の検定監督・部活引率など、自分が出勤・参加する場合はON（記録のみの場合はOFF）">
                                 <input type="checkbox" id="pc-attendance" class="rounded text-sky-600">
                                 <span class="font-bold text-sky-800">🧑‍💼 出勤・対応あり</span>
@@ -735,6 +740,9 @@
                     <select id="edit-project" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-slate-50"></select>
                 </div>
                 <div class="flex flex-wrap gap-2.5 pt-1">
+                    <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-red-300 bg-red-50/80 text-xs font-bold text-red-800 cursor-pointer">
+                        <input type="checkbox" id="edit-must-attend" class="rounded text-red-600"> 🚨 絶対参加（時間固定）
+                    </label>
                     <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50/70 text-xs font-bold text-sky-800 cursor-pointer">
                         <input type="checkbox" id="edit-attendance" class="rounded text-sky-600"> 🧑‍💼 出勤・対応あり
                     </label>
@@ -1134,6 +1142,7 @@
                 date: todayStr,
                 time: '16:00',
                 projectId: 'work',
+                mustAttend: false,
                 attendance: false,
                 studentShare: true,
                 urgent: true,
@@ -1149,6 +1158,7 @@
                 date: todayStr,
                 time: '15:30',
                 projectId: 'work',
+                mustAttend: true,
                 attendance: true,
                 studentShare: false,
                 urgent: false,
@@ -1725,6 +1735,7 @@
                         if (!showSubtle && item.subtle) return false;
                     }
                     if (selectedProjectFilter !== 'all' && item.projectId !== selectedProjectFilter) return false;
+                    if (selectedCategoryFilter === 'mustAttend' && !item.mustAttend) return false;
                     if (selectedCategoryFilter === 'attendance' && !item.attendance) return false;
                     if (selectedCategoryFilter === 'student' && !item.studentShare) return false;
                     return true;
@@ -1734,8 +1745,8 @@
                     if (Boolean(a.subtle) !== Boolean(b.subtle)) return a.subtle ? 1 : -1;
                     const overA = (!a.completed && a.date && a.date < todayStr) ? 4 : 0;
                     const overB = (!b.completed && b.date && b.date < todayStr) ? 4 : 0;
-                    const scoreA = overA + (a.urgent ? 2 : 0) + (a.important ? 1 : 0);
-                    const scoreB = overB + (b.urgent ? 2 : 0) + (b.important ? 1 : 0);
+                    const scoreA = overA + (a.mustAttend ? 3 : 0) + (a.urgent ? 2 : 0) + (a.important ? 1 : 0);
+                    const scoreB = overB + (b.mustAttend ? 3 : 0) + (b.urgent ? 2 : 0) + (b.important ? 1 : 0);
                     if (scoreA !== scoreB) return scoreB - scoreA;
                     if (a.date !== b.date) return (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99');
                     return (a.time || '99:99').localeCompare(b.time || '99:99');
@@ -1759,11 +1770,11 @@
                     renderAll();
                 });
             });
-
-            // 2. 属性フィルター（出勤あり / 生徒共有）
+            // 2. 属性フィルター（絶対参加 / 出勤あり / 生徒共有）
             const catBar = document.getElementById('category-filter-bar');
             const cats = [
                 { id: 'all', label: 'すべて', icon: '📋' },
+                { id: 'mustAttend', label: '絶対参加', icon: '🚨' },
                 { id: 'attendance', label: '出勤・対応あり', icon: '🧑‍💼' },
                 { id: 'student', label: '生徒共有のみ', icon: '📢' }
             ];
@@ -1809,14 +1820,16 @@
             const bar = document.getElementById('summary-bar');
             const activeTasks = items.filter(i => !i.completed && !i.subtle && i.type === 'task');
             const todayTasksCount = activeTasks.filter(i => i.date && i.date <= todayStr).length;
+            const mustAttendCount = items.filter(i => !i.completed && i.mustAttend && i.date >= todayStr).length;
             const studentShareCount = items.filter(i => !i.completed && i.studentShare).length;
             const attendanceCount = items.filter(i => !i.completed && i.attendance && i.date >= todayStr).length;
             const doneCount = items.filter(i => i.completed).length;
 
             bar.innerHTML = `
                 <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-bold shadow-xs">🎯 今日やるべき仕事 <strong>${todayTasksCount}</strong>件</span>
+                <span class="px-2.5 py-1 rounded-lg bg-red-600 text-white font-bold shadow-xs">🚨 今後の絶対参加 <strong>${mustAttendCount}</strong>件</span>
                 <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-700">✅ 未完了の仕事 <strong class="text-indigo-600">${activeTasks.length}</strong>件</span>
-                <span class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 font-bold text-sky-800">🧑‍💼 今後の出勤・対応 <strong>${attendanceCount}</strong>件</span>
+                <span class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 font-bold text-sky-800">🧑‍💼 出勤・対応 <strong>${attendanceCount}</strong>件</span>
                 <span class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 font-bold text-rose-700">📢 生徒共有 <strong>${studentShareCount}</strong>件</span>
                 <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 font-bold text-emerald-700">完了済 <strong>${doneCount}</strong>件</span>
             `;
@@ -1856,13 +1869,14 @@
             const isSubtle = Boolean(item.subtle);
 
             return `
-                <div class="rounded-2xl border ${isSubtle ? 'bg-slate-50/70 border-slate-200/80 opacity-80' : isTop ? 'bg-white border-rose-300 ring-1 ring-rose-100' : 'bg-white border-slate-200'} p-3 shadow-xs transition hover:shadow-md ${item.completed ? 'opacity-60' : ''}">
+                <div class="rounded-2xl border ${isSubtle ? 'bg-slate-50/70 border-slate-200/80 opacity-80' : item.mustAttend && !item.completed ? 'bg-red-50/30 border-red-400 ring-1 ring-red-200' : isTop ? 'bg-white border-rose-300 ring-1 ring-rose-100' : 'bg-white border-slate-200'} p-3 shadow-xs transition hover:shadow-md ${item.completed ? 'opacity-60' : ''}">
                     <div class="flex items-start gap-2.5">
                         <input type="checkbox" data-id="${item.id}" class="toggle-complete-cb mt-1 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer" ${item.completed ? 'checked' : ''}>
                         <div class="flex-1 min-w-0">
                             <div class="flex flex-wrap items-center gap-1.5 mb-1">
                                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${item.type === 'event' ? 'bg-slate-800 text-white' : 'bg-white border border-slate-300 text-slate-700'}">${item.type === 'event' ? '📅 予定' : '✅ 仕事'}</span>
                                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${style.badge}">${escapeHtml(pj.icon)} ${escapeHtml(pj.name)}</span>
+                                ${item.mustAttend ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-red-600 text-white shadow-2xs">🚨 絶対参加・時間固定</span>' : ''}
                                 ${item.attendance ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-100 text-sky-900 border border-sky-300">🧑‍💼 出勤・対応あり</span>' : ''}
                                 ${item.studentShare ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">📢 生徒共有</span>' : ''}
                                 ${isSubtle ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-200/80 text-slate-600">🔕 控えめ</span>' : ''}
@@ -1994,42 +2008,66 @@
                     .filter(i => {
                         if (i.date !== dateStr) return false;
                         if (selectedProjectFilter !== 'all' && i.projectId !== selectedProjectFilter) return false;
+                        if (selectedCategoryFilter === 'mustAttend' && !i.mustAttend) return false;
                         if (selectedCategoryFilter === 'attendance' && !i.attendance) return false;
                         if (selectedCategoryFilter === 'student' && !i.studentShare) return false;
                         return true;
                     })
                     .sort((a, b) => {
+                        if (Boolean(a.mustAttend) !== Boolean(b.mustAttend)) return a.mustAttend ? -1 : 1;
                         if (Boolean(a.subtle) !== Boolean(b.subtle)) return a.subtle ? 1 : -1;
                         if (Boolean(a.attendance) !== Boolean(b.attendance)) return a.attendance ? -1 : 1;
-                        return 0;
+                        return (a.time || '99:99').localeCompare(b.time || '99:99');
                     });
 
                 const hasScheduleChange = eff.hasAnyOverride || dayItems.some(i => i.category === 'schedule' && !i.subtle);
                 const changeHint = eff.isDaySwapped ? `${DAY_NAMES[eff.effectiveDow]}曜時間割` : eff.bellMode === '45' ? '45分時制' : '授業変更あり';
+                const hasMustAttend = dayItems.some(i => i.mustAttend && !i.completed);
                 const hasWeekendAttendance = (dateObj.getDay() === 0 || dateObj.getDay() === 6) && dayItems.some(i => i.attendance && !i.completed);
 
                 const badgesHtml = dayItems.slice(0, 3).map(i => {
                     const style = getProjectColorStyle(i.projectId);
-                    const leadMarkHtml = i.attendance
-                        ? `<span class="inline-block px-1 mr-0.5 rounded bg-orange-500 text-white text-[9px] font-extrabold leading-tight shadow-2xs">勤</span>`
-                        : i.studentShare
-                        ? `<span class="inline-block px-1 mr-0.5 rounded bg-pink-500 text-white text-[9px] font-extrabold leading-tight shadow-2xs">生</span>`
-                        : '';
+                    let leadMarkHtml = '';
+                    if (i.mustAttend) {
+                        leadMarkHtml += `<span class="inline-block px-1 mr-0.5 rounded bg-red-600 text-white text-[9px] font-extrabold leading-tight shadow-2xs">必</span>`;
+                    }
+                    if (i.attendance) {
+                        leadMarkHtml += `<span class="inline-block px-1 mr-0.5 rounded bg-orange-500 text-white text-[9px] font-extrabold leading-tight shadow-2xs">勤</span>`;
+                    } else if (i.studentShare && !i.mustAttend) {
+                        leadMarkHtml += `<span class="inline-block px-1 mr-0.5 rounded bg-pink-500 text-white text-[9px] font-extrabold leading-tight shadow-2xs">生</span>`;
+                    }
+
+                    const timePrefix = (i.mustAttend && i.time) ? `<span class="font-mono text-[9px] mr-0.5 opacity-95">${escapeHtml(i.time)}</span>` : '';
 
                     if (i.subtle) {
                         return `<div class="truncate text-[10px] leading-tight font-medium px-1 py-0.5 rounded bg-slate-100/90 text-slate-500 border border-slate-200/70 ${i.completed ? 'line-through opacity-50' : ''}" title="${escapeHtml(i.title)}">${leadMarkHtml}${escapeHtml(i.title)}</div>`;
                     }
                     const badgeStyle = i.type === 'event' ? style.calEvent : style.calTask;
-                    const attRing = i.attendance ? 'ring-1 ring-orange-400' : '';
-                    return `<div class="truncate text-[10px] leading-tight font-bold px-1 py-0.5 rounded ${badgeStyle} ${attRing} ${i.completed ? 'line-through opacity-45' : ''}" title="${escapeHtml(i.title)}">${leadMarkHtml}${escapeHtml(i.title)}</div>`;
+                    const highlightRing = i.mustAttend
+                        ? 'ring-2 ring-red-500 shadow-xs'
+                        : i.attendance
+                        ? 'ring-1 ring-orange-400'
+                        : '';
+                    return `<div class="truncate text-[10px] leading-tight font-bold px-1 py-0.5 rounded ${badgeStyle} ${highlightRing} ${i.completed ? 'line-through opacity-45' : ''}" title="${i.mustAttend ? '【絶対参加・時間固定】' : ''}${i.time ? i.time + ' ' : ''}${escapeHtml(i.title)}">${leadMarkHtml}${timePrefix}${escapeHtml(i.title)}</div>`;
                 }).join('');
 
+                const cellBorderClass = isSelected
+                    ? 'border-indigo-600 bg-indigo-50/40 ring-2 ring-indigo-300'
+                    : hasMustAttend
+                    ? 'border-red-400 bg-red-50/35 ring-1 ring-red-200 hover:border-red-500'
+                    : hasWeekendAttendance
+                    ? 'border-orange-300 bg-orange-50/50 hover:border-orange-400'
+                    : eff.termStatus.isHoliday
+                    ? 'border-slate-100 bg-sky-50/30 hover:border-slate-300'
+                    : 'border-slate-100 bg-white hover:border-slate-300';
+
                 cellsHtml += `
-                    <button data-date="${dateStr}" class="cal-day-cell min-h-[82px] p-0.5 sm:p-1 rounded-xl border text-left flex flex-col justify-between transition overflow-hidden ${isSelected ? 'border-indigo-600 bg-indigo-50/40 ring-1 ring-indigo-300' : hasWeekendAttendance ? 'border-orange-300 bg-orange-50/50 hover:border-orange-400' : eff.termStatus.isHoliday ? 'border-slate-100 bg-sky-50/30 hover:border-slate-300' : 'border-slate-100 bg-white hover:border-slate-300'}">
+                    <button data-date="${dateStr}" class="cal-day-cell min-h-[82px] p-0.5 sm:p-1 rounded-xl border text-left flex flex-col justify-between transition overflow-hidden ${cellBorderClass}">
                         <div class="flex items-center justify-between w-full">
                             <span class="text-[11px] font-bold w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded-full ${isToday ? 'bg-indigo-600 text-white' : dateObj.getDay() === 0 ? 'text-rose-500' : dateObj.getDay() === 6 ? 'text-indigo-500' : 'text-slate-700'}">${day}</span>
                             <div class="flex items-center gap-0.5">
-                                ${hasWeekendAttendance ? `<span class="text-[8px] font-bold px-1 rounded bg-orange-500 text-white">出勤</span>` : ''}
+                                ${hasMustAttend ? `<span class="text-[8px] font-extrabold px-1 rounded bg-red-600 text-white" title="絶対参加の約束あり">重要予定</span>` : ''}
+                                ${hasWeekendAttendance && !hasMustAttend ? `<span class="text-[8px] font-bold px-1 rounded bg-orange-500 text-white">出勤</span>` : ''}
                                 ${hasScheduleChange
                                     ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-400/90 mr-0.5" title="${changeHint}"></span>`
                                     : (eff.termStatus.isHoliday && dateObj.getDay() >= 1 && dateObj.getDay() <= 5)
@@ -2109,6 +2147,7 @@
                         if (i.projectId !== pj.id) return false;
                         if (!showCompleted && i.completed) return false;
                         if (!showSubtle && i.subtle) return false;
+                        if (selectedCategoryFilter === 'mustAttend' && !i.mustAttend) return false;
                         if (selectedCategoryFilter === 'attendance' && !i.attendance) return false;
                         if (selectedCategoryFilter === 'student' && !i.studentShare) return false;
                         return true;
@@ -2318,6 +2357,7 @@
                     date: dStr,
                     time: document.getElementById('pc-time').value,
                     projectId: document.getElementById('pc-project').value,
+                    mustAttend: document.getElementById('pc-must-attend').checked,
                     attendance: document.getElementById('pc-attendance').checked,
                     studentShare: document.getElementById('pc-student-share').checked,
                     subtle: document.getElementById('pc-subtle').checked,
@@ -2331,6 +2371,7 @@
             document.getElementById('pc-title').value = '';
             document.getElementById('pc-end-date').value = '';
             document.getElementById('pc-memo').value = '';
+            document.getElementById('pc-must-attend').checked = false;
             document.getElementById('pc-attendance').checked = false;
             document.getElementById('pc-student-share').checked = false;
             document.getElementById('pc-subtle').checked = false;
@@ -2344,13 +2385,22 @@
         let mUrgent = false;
         let mImportant = false;
         let mSubtle = false;
+        let mMustAttend = false;
         let mAttendance = false;
         let mStudentShare = false;
         const mUrgentBtn = document.getElementById('m-urgent-btn');
         const mImportantBtn = document.getElementById('m-important-btn');
         const mSubtleBtn = document.getElementById('m-subtle-btn');
+        const mMustAttendBtn = document.getElementById('m-must-attend-btn');
         const mAttendanceBtn = document.getElementById('m-attendance-btn');
         const mStudentShareBtn = document.getElementById('m-student-share-btn');
+
+        mMustAttendBtn.addEventListener('click', () => {
+            mMustAttend = !mMustAttend;
+            mMustAttendBtn.className = mMustAttend
+                ? 'px-2 py-1 rounded-lg border border-red-500 bg-red-600 text-white font-bold whitespace-nowrap'
+                : 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
+        });
 
         mAttendanceBtn.addEventListener('click', () => {
             mAttendance = !mAttendance;
@@ -2406,6 +2456,7 @@
                     date: dStr,
                     time: document.getElementById('m-time').value,
                     projectId: document.getElementById('m-project').value,
+                    mustAttend: mMustAttend,
                     attendance: mAttendance,
                     studentShare: mStudentShare,
                     subtle: mSubtle,
@@ -2419,11 +2470,13 @@
             document.getElementById('m-title').value = '';
             document.getElementById('m-end-date').value = '';
             document.getElementById('m-memo').value = '';
+            mMustAttend = false;
             mAttendance = false;
             mStudentShare = false;
             mSubtle = false;
             mUrgent = false;
             mImportant = false;
+            mMustAttendBtn.className = 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
             mAttendanceBtn.className = 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
             mStudentShareBtn.className = 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
             mSubtleBtn.className = 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
@@ -2456,6 +2509,7 @@
             document.getElementById('edit-date').value = target.date || '';
             document.getElementById('edit-time').value = target.time || '';
             document.getElementById('edit-project').value = target.projectId;
+            document.getElementById('edit-must-attend').checked = Boolean(target.mustAttend);
             document.getElementById('edit-attendance').checked = Boolean(target.attendance);
             document.getElementById('edit-student-share').checked = Boolean(target.studentShare);
             document.getElementById('edit-subtle').checked = Boolean(target.subtle);
@@ -2475,6 +2529,7 @@
                 target.date = document.getElementById('edit-date').value;
                 target.time = document.getElementById('edit-time').value;
                 target.projectId = document.getElementById('edit-project').value;
+                target.mustAttend = document.getElementById('edit-must-attend').checked;
                 target.attendance = document.getElementById('edit-attendance').checked;
                 target.studentShare = document.getElementById('edit-student-share').checked;
                 target.subtle = document.getElementById('edit-subtle').checked;
@@ -2796,6 +2851,7 @@
 - title: 行事名・予定名・締切内容
 - domain: "work"(仕事全般・会議・行事・検定), "class"(授業・授業変更), "club"(部活・大会), "company"(株式会社), "private"(プライベート) のいずれか
 - studentShare: 生徒へ連絡・共有すべき行事・検定・テスト・提出締切なら true、職員会議のみなら false
+- mustAttend: 中学校訪問・校長面談・出張・外部会議など教員が絶対に出席すべき時間固定の約束なら true
 - attendance: 教員が出勤・参加する予定なら true、単なる実施日記録・考査期間なら false
 - type: 締切や提出・確認なら "task"、行事や会議なら "event"
 - bellMode: "45分短縮" の記載があれば "45"、それ以外は ""
@@ -2828,6 +2884,7 @@ ${rawText}`;
                                 time: { type: "STRING" },
                                 title: { type: "STRING" },
                                 domain: { type: "STRING" },
+                                mustAttend: { type: "BOOLEAN" },
                                 studentShare: { type: "BOOLEAN" },
                                 attendance: { type: "BOOLEAN" },
                                 type: { type: "STRING" },
@@ -2900,11 +2957,12 @@ ${rawText}`;
                             date: r.date,
                             time: r.time || '',
                             projectId: validPj,
-                            attendance: Boolean(r.attendance),
+                            mustAttend: Boolean(r.mustAttend) || r.title.includes('訪問') || r.title.includes('面談'),
+                            attendance: Boolean(r.attendance) || Boolean(r.mustAttend),
                             studentShare: Boolean(r.studentShare),
                             subtle: false,
-                            urgent: r.type === 'task',
-                            important: Boolean(r.studentShare) || r.title.includes('会議') || r.title.includes('式'),
+                            urgent: r.type === 'task' || Boolean(r.mustAttend),
+                            important: Boolean(r.mustAttend) || Boolean(r.studentShare) || r.title.includes('会議') || r.title.includes('式'),
                             completed: false,
                             memo: ''
                         });
@@ -2975,6 +3033,7 @@ ${rawText}`;
                     }
 
                     const studentShare = line.includes('生徒') || line.includes('面談') || line.includes('テスト') || line.includes('検定') || line.includes('締切') || line.includes('締め切り') || line.includes('式');
+                    const mustAttend = line.includes('訪問') || line.includes('校長面談') || line.includes('出張');
                     const isTask = line.includes('締切') || line.includes('締め切り') || line.includes('提出') || line.includes('確認');
                     const cleanTitle = line
                         .replace(/(\d{4})[年\/\-](\d{1,2})[月\/\-](\d{1,2})日?(\([日月火水木金土]\))?\s*/, '')
@@ -2989,11 +3048,12 @@ ${rawText}`;
                         date: dStr,
                         time: timeStr,
                         projectId,
-                        attendance: line.includes('会議') || line.includes('出勤'),
+                        mustAttend,
+                        attendance: mustAttend || line.includes('会議') || line.includes('出勤'),
                         studentShare,
                         subtle: false,
-                        urgent: isTask,
-                        important: studentShare || line.includes('会議'),
+                        urgent: isTask || mustAttend,
+                        important: mustAttend || studentShare || line.includes('会議'),
                         completed: false,
                         memo: ''
                     });
