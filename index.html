@@ -348,7 +348,12 @@
 
                     <!-- その日のタスク・予定一覧 -->
                     <div class="pt-2 border-t border-slate-100">
-                        <h4 class="text-xs font-bold text-slate-600 mb-2">この日の予定・締め切りタスク（出勤予定・生徒共有・参考行事含む）</h4>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <h4 class="text-xs font-bold text-slate-600">この日の予定・締め切りタスク（出勤予定・生徒共有・参考行事含む）</h4>
+                            <button type="button" id="open-quick-date-add-btn" class="px-2.5 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-xs transition flex items-center gap-1 whitespace-nowrap">
+                                <i class="fa-solid fa-plus"></i> この日に予定を追加
+                            </button>
+                        </div>
                         <div id="selected-day-tasks" class="space-y-1.5"></div>
                     </div>
                 </div>
@@ -918,6 +923,72 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- モーダル11：カレンダー選択日からの直接予定・仕事追加モーダル -->
+    <div id="quick-date-add-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-indigo-50/70">
+                <h3 id="quick-date-add-title" class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-plus text-indigo-600"></i> 選択日に予定・仕事を追加
+                </h3>
+                <button type="button" id="close-quick-date-add-btn" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="quick-date-add-form" class="p-5 space-y-3">
+                <div class="flex gap-2">
+                    <select id="qd-type" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-700">
+                        <option value="event">📅 予定（当日）</option>
+                        <option value="task">✅ 仕事（締切）</option>
+                    </select>
+                    <input type="text" id="qd-title" placeholder="予定や仕事の内容を入力..." required class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 mb-0.5">開始日</label>
+                        <input type="date" id="qd-date" required class="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 mb-0.5">終了日(複数日)</label>
+                        <input type="date" id="qd-end-date" class="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 mb-0.5">時刻(任意)</label>
+                        <input type="time" id="qd-time" class="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs bg-slate-50">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">🎨 色分け領域</label>
+                    <select id="qd-project" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-slate-50"></select>
+                </div>
+                <div class="flex flex-wrap gap-2 pt-0.5">
+                    <label class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-red-300 bg-red-50/80 text-xs font-bold text-red-800 cursor-pointer">
+                        <input type="checkbox" id="qd-must-attend" class="rounded text-red-600"> 🚨 絶対参加
+                    </label>
+                    <label class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50/70 text-xs font-bold text-sky-800 cursor-pointer">
+                        <input type="checkbox" id="qd-attendance" class="rounded text-sky-600"> 🧑‍💼 出勤・対応
+                    </label>
+                    <label class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50/70 text-xs font-bold text-rose-700 cursor-pointer">
+                        <input type="checkbox" id="qd-student-share" class="rounded text-rose-600"> 📢 生徒共有
+                    </label>
+                    <label class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-600 cursor-pointer">
+                        <input type="checkbox" id="qd-subtle" class="rounded text-slate-600"> 🔕 控えめ
+                    </label>
+                    <label class="flex items-center gap-1 text-xs font-bold text-rose-600 cursor-pointer">
+                        <input type="checkbox" id="qd-urgent" class="rounded text-rose-600"> 🔥 緊急
+                    </label>
+                    <label class="flex items-center gap-1 text-xs font-bold text-amber-600 cursor-pointer">
+                        <input type="checkbox" id="qd-important" class="rounded text-amber-500"> ⭐ 重要
+                    </label>
+                </div>
+                <div>
+                    <textarea id="qd-memo" rows="2" placeholder="📝 メモ書き（任意）..." class="w-full rounded-xl border border-slate-200 p-2.5 text-xs focus:outline-none focus:border-indigo-500"></textarea>
+                </div>
+                <div class="pt-1 flex justify-end gap-2">
+                    <button type="button" id="cancel-quick-date-add-btn" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">キャンセル</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">追加する</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -1790,7 +1861,7 @@
                 });
             });
 
-            const selectIds = ['pc-project', 'm-project', 'edit-project'];
+            const selectIds = ['pc-project', 'm-project', 'edit-project', 'qd-project'];
             selectIds.forEach(id => {
                 const sel = document.getElementById(id);
                 if (!sel) return;
@@ -2088,6 +2159,10 @@
             grid.querySelectorAll('.cal-day-cell').forEach(cell => {
                 cell.addEventListener('click', () => {
                     selectedDateStr = cell.dataset.date;
+                    const pcDateInp = document.getElementById('pc-date');
+                    const mDateInp = document.getElementById('m-date');
+                    if (pcDateInp) pcDateInp.value = selectedDateStr;
+                    if (mDateInp) mDateInp.value = selectedDateStr;
                     renderCalendar();
                     renderSelectedDatePanel();
                 });
@@ -2545,6 +2620,66 @@
 
         document.getElementById('close-edit-modal-btn').addEventListener('click', () => document.getElementById('edit-modal').classList.add('hidden'));
         document.getElementById('cancel-edit-modal-btn').addEventListener('click', () => document.getElementById('edit-modal').classList.add('hidden'));
+
+        // カレンダー選択日からの直接予定・仕事追加モーダル制御
+        document.getElementById('open-quick-date-add-btn').addEventListener('click', () => {
+            const parts = selectedDateStr.split('-').map(Number);
+            const dObj = new Date(parts[0], parts[1] - 1, parts[2]);
+            document.getElementById('quick-date-add-title').innerHTML = `<i class="fa-solid fa-calendar-plus text-indigo-600"></i> ${parts[1]}月${parts[2]}日 (${DAY_NAMES[dObj.getDay()]}) に予定・仕事を追加`;
+            document.getElementById('qd-type').value = 'event';
+            document.getElementById('qd-title').value = '';
+            document.getElementById('qd-date').value = selectedDateStr;
+            document.getElementById('qd-end-date').value = '';
+            document.getElementById('qd-time').value = '';
+            document.getElementById('qd-must-attend').checked = false;
+            document.getElementById('qd-attendance').checked = false;
+            document.getElementById('qd-student-share').checked = false;
+            document.getElementById('qd-subtle').checked = false;
+            document.getElementById('qd-urgent').checked = false;
+            document.getElementById('qd-important').checked = false;
+            document.getElementById('qd-memo').value = '';
+            document.getElementById('quick-date-add-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('qd-title').focus(), 50);
+        });
+
+        document.getElementById('close-quick-date-add-btn').addEventListener('click', () => document.getElementById('quick-date-add-modal').classList.add('hidden'));
+        document.getElementById('cancel-quick-date-add-btn').addEventListener('click', () => document.getElementById('quick-date-add-modal').classList.add('hidden'));
+
+        document.getElementById('quick-date-add-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = document.getElementById('qd-title').value.trim();
+            if (!title) return;
+
+            const startDateVal = document.getElementById('qd-date').value;
+            const endDateVal = document.getElementById('qd-end-date').value;
+            const targetDates = expandDateRange(startDateVal, endDateVal);
+            const batchId = targetDates.length > 1 ? 'batch-' + Date.now() : '';
+
+            targetDates.slice().reverse().forEach((dStr, idx) => {
+                items.unshift({
+                    id: 'item-' + Date.now() + '-' + idx,
+                    batchId,
+                    type: document.getElementById('qd-type').value,
+                    title,
+                    date: dStr,
+                    time: document.getElementById('qd-time').value,
+                    projectId: document.getElementById('qd-project').value,
+                    mustAttend: document.getElementById('qd-must-attend').checked,
+                    attendance: document.getElementById('qd-attendance').checked,
+                    studentShare: document.getElementById('qd-student-share').checked,
+                    subtle: document.getElementById('qd-subtle').checked,
+                    urgent: document.getElementById('qd-urgent').checked,
+                    important: document.getElementById('qd-important').checked,
+                    completed: false,
+                    memo: document.getElementById('qd-memo').value.trim()
+                });
+            });
+
+            document.getElementById('quick-date-add-modal').classList.add('hidden');
+            saveData();
+            renderAll();
+            showToast(targetDates.length > 1 ? `${targetDates.length}日分の予定を一括登録しました` : '選択日に追加しました', 'success');
+        });
 
         function updateViewVisibility() {
             const splitEl = document.getElementById('split-view-container');
