@@ -338,11 +338,14 @@
                 <!-- クラス・科目タブ ＆ 集計期間 -->
                 <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
                     <div id="lesson-class-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
-                    <div class="flex items-center gap-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
                         <span class="font-bold text-slate-600">期間:</span>
                         <input type="date" id="lesson-start-date" class="rounded-xl border border-slate-200 px-2.5 py-1 bg-slate-50 text-slate-700">
                         <span>〜</span>
                         <input type="date" id="lesson-end-date" class="rounded-xl border border-slate-200 px-2.5 py-1 bg-slate-50 text-slate-700">
+                        <button type="button" id="open-extra-lesson-modal-btn" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold transition flex items-center gap-1 whitespace-nowrap">
+                            <i class="fa-solid fa-plus"></i> 冬期講座・補習を追加
+                        </button>
                     </div>
                 </div>
 
@@ -584,6 +587,18 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5">📝 1時間単位の個別変更（変更・イベントになる時限のみ入力）</label>
                     <div id="override-periods-list" class="space-y-2"></div>
+                </div>
+
+                <!-- 冬期講座・補習など特別授業枠（長期休業中・放課後でも授業進度にカウント） -->
+                <div class="bg-indigo-50/60 border border-indigo-200 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-bold text-indigo-950">📚 冬期講座・補習の追加（この日の授業進度にカウント）</label>
+                        <button type="button" id="add-override-extra-slot-btn" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition">
+                            ＋ 講座枠を追加
+                        </button>
+                    </div>
+                    <p class="text-[10px] text-indigo-800">※ 冬休み等の長期休業中や放課後に実施する講座・補習を登録すると、「授業・進度計画」の回数カウントに自動で組み込まれます。</p>
+                    <div id="override-extra-lessons-list" class="space-y-1.5"></div>
                 </div>
             </div>
             <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-between">
@@ -939,6 +954,50 @@
                 <div class="pt-1 flex justify-end gap-2">
                     <button type="button" id="cancel-quick-date-add-btn" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">キャンセル</button>
                     <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">追加する</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- モーダル12：冬期講座・補習など特別授業の直接追加モーダル -->
+    <div id="extra-lesson-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-amber-50/70">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-book-open-reader text-amber-600"></i> 冬期講座・補習の進度カウント追加
+                </h3>
+                <button type="button" id="close-extra-lesson-btn" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="extra-lesson-form" class="p-5 space-y-3">
+                <p class="text-[11px] text-slate-600">長期休業中（冬休み等）や放課後に実施する講座・補習を登録すると、指定クラスの授業回数カウント（第◯回）に自動合算されます。</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">実施日</label>
+                        <input type="date" id="el-date" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">対象クラス・科目</label>
+                        <input type="text" id="el-class-name" list="el-class-datalist" placeholder="例: 2-1 情報I" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-slate-50">
+                        <datalist id="el-class-datalist"></datalist>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">講座・補習名（任意）</label>
+                        <input type="text" id="el-label" placeholder="例: 冬期講座 / 特別補習" value="冬期講座" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">時間帯（任意）</label>
+                        <input type="text" id="el-time-range" placeholder="例: 09:00〜10:30" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-slate-50">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">扱う単元・内容（任意）</label>
+                    <input type="text" id="el-topic" placeholder="例: 共通テスト対策演習①" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-amber-500">
+                </div>
+                <div class="pt-1 flex justify-end gap-2">
+                    <button type="button" id="cancel-extra-lesson-btn" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">キャンセル</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-sm">進度計画に追加</button>
                 </div>
             </form>
         </div>
@@ -1715,7 +1774,6 @@
                 const hasOverridePeriod = override.periods && Object.prototype.hasOwnProperty.call(override.periods, String(p)) && override.periods[String(p)] !== '';
                 const subject = hasOverridePeriod ? override.periods[String(p)] : baseSubject;
                 const isEvent = isEventSlotText(subject);
-
                 schedule.push({
                     period: p,
                     start: bell.start,
@@ -1726,14 +1784,17 @@
                 });
             }
 
+            const extraLessons = Array.isArray(override.extraLessons) ? override.extraLessons : [];
+
             return {
                 bellMode,
                 naturalDow,
                 effectiveDow,
                 termStatus,
                 isDaySwapped: Boolean(override.dayOfWeek && Number(override.dayOfWeek) !== naturalDow),
-                hasAnyOverride: Boolean(override.bellMode === '45' || override.dayOfWeek || (override.periods && Object.values(override.periods).some(v => v))),
-                schedule
+                hasAnyOverride: Boolean(override.bellMode === '45' || override.dayOfWeek || (override.periods && Object.values(override.periods).some(v => v)) || extraLessons.length > 0),
+                schedule,
+                extraLessons
             };
         }
 
@@ -2138,7 +2199,7 @@
             `;
 
             const ttContainer = document.getElementById('selected-day-timetable');
-            ttContainer.innerHTML = eff.schedule.map(slot => `
+            const regularSlotsHtml = eff.schedule.map(slot => `
                 <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border text-xs ${slot.isEvent ? 'bg-rose-50 border-rose-300' : slot.isChanged ? 'bg-amber-50 border-amber-300' : slot.subject ? 'bg-slate-50 border-slate-200' : 'bg-white border-slate-100 opacity-60'}">
                     <div class="flex items-center gap-2.5 shrink-0">
                         <span class="font-bold text-slate-600 w-8">${slot.period}限</span>
@@ -2150,6 +2211,18 @@
                     </span>
                 </div>
             `).join('');
+
+            const extraSlotsHtml = eff.extraLessons.map(ex => `
+                <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 text-xs">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="font-bold text-indigo-800">📚 ${escapeHtml(ex.label || '講座')}</span>
+                        ${ex.timeRange ? `<span class="text-[11px] font-mono text-indigo-500">${escapeHtml(ex.timeRange)}</span>` : ''}
+                    </div>
+                    <span class="font-bold text-indigo-950 text-right">${escapeHtml(ex.className)}</span>
+                </div>
+            `).join('');
+
+            ttContainer.innerHTML = regularSlotsHtml + extraSlotsHtml;
 
             const dayTasksContainer = document.getElementById('selected-day-tasks');
             const dayItems = items.filter(i => i.date === selectedDateStr);
@@ -2256,6 +2329,13 @@
                         }
                     });
                 }
+                if (Array.isArray(ov.extraLessons)) {
+                    ov.extraLessons.forEach(ex => {
+                        if (ex.className && ex.className.trim()) {
+                            set.add(ex.className.trim());
+                        }
+                    });
+                }
             });
             return Array.from(set);
         }
@@ -2277,11 +2357,20 @@
                         list.push({
                             date: dStr,
                             dow: DAY_NAMES[eff.naturalDow],
-                            period: slot.period,
-                            start: slot.start,
-                            end: slot.end,
-                            bellMode: eff.bellMode,
-                            isChanged: slot.isChanged || eff.isDaySwapped
+                            slotKey: String(slot.period),
+                            slotLabel: `${slot.period}限`,
+                            timeText: `${slot.start}〜${slot.end}`
+                        });
+                    }
+                });
+                eff.extraLessons.forEach((ex, idx) => {
+                    if (ex.className && ex.className.trim() === className) {
+                        list.push({
+                            date: dStr,
+                            dow: DAY_NAMES[eff.naturalDow],
+                            slotKey: `extra-${ex.id || idx}`,
+                            slotLabel: ex.label || '冬期講座',
+                            timeText: ex.timeRange || ''
                         });
                     }
                 });
@@ -2296,7 +2385,7 @@
             const tabsEl = document.getElementById('lesson-class-tabs');
 
             if (classes.length === 0) {
-                tabsEl.innerHTML = `<span class="text-xs text-slate-400">「マイ時間割」に担当クラス・教科を登録すると自動で表示されます</span>`;
+                tabsEl.innerHTML = `<span class="text-xs text-slate-400">「マイ時間割」に担当クラス・教科を登録するか、「冬期講座・補習を追加」から登録すると自動で表示されます</span>`;
                 document.getElementById('lesson-stats-bar').innerHTML = '';
                 document.getElementById('lesson-schedule-list').innerHTML = '';
                 return;
@@ -2324,7 +2413,7 @@
 
             let doneCount = 0;
             occurrences.forEach(occ => {
-                const key = `${selectedLessonClass}|${occ.date}|${occ.period}`;
+                const key = `${selectedLessonClass}|${occ.date}|${occ.slotKey}`;
                 if (lessonPlans[key]?.done) doneCount++;
             });
 
@@ -2350,16 +2439,16 @@
             }
 
             listEl.innerHTML = occurrences.map((occ, idx) => {
-                const key = `${selectedLessonClass}|${occ.date}|${occ.period}`;
+                const key = `${selectedLessonClass}|${occ.date}|${occ.slotKey}`;
                 const plan = lessonPlans[key] || { topic: '', done: false };
                 return `
                     <div class="bg-white rounded-2xl border ${plan.done ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200'} p-3 flex flex-col sm:flex-row sm:items-center gap-2.5 shadow-xs">
-                        <div class="flex items-center gap-2.5 min-w-[210px]">
+                        <div class="flex items-center gap-2.5 min-w-[205px]">
                             <input type="checkbox" data-key="${escapeHtml(key)}" class="lesson-done-cb w-4 h-4 rounded text-emerald-600 cursor-pointer" ${plan.done ? 'checked' : ''}>
-                            <span class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-bold">第${idx + 1}回</span>
+                            <span class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-bold shrink-0">第${idx + 1}回</span>
                             <div>
-                                <div class="text-xs font-bold text-slate-800">${occ.date} (${occ.dow}) ${occ.period}限</div>
-                                <div class="text-[10px] text-slate-500">${occ.start}〜${occ.end} (${occ.bellMode}分) ${occ.isChanged ? '🔄変更反映' : ''}</div>
+                                <div class="text-xs font-bold text-slate-800">${occ.date} (${occ.dow}) ${escapeHtml(occ.slotLabel)}</div>
+                                ${occ.timeText ? `<div class="text-[10px] text-slate-500">${escapeHtml(occ.timeText)}</div>` : ''}
                             </div>
                         </div>
                         <input type="text" data-key="${escapeHtml(key)}" value="${escapeHtml(plan.topic)}" placeholder="この回で扱う単元・内容・小テスト予定などを入力..." class="lesson-topic-input flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500 ${plan.done ? 'line-through text-slate-400' : ''}">
@@ -2817,12 +2906,60 @@
         document.getElementById('apply-event-am-btn').addEventListener('click', () => applyBulkEventToPeriods([1, 2, 3, 4]));
         document.getElementById('apply-event-pm-btn').addEventListener('click', () => applyBulkEventToPeriods([5, 6, 7]));
 
+        let tempOverrideExtraLessons = [];
+
+        function renderOverrideExtraLessonsList() {
+            const container = document.getElementById('override-extra-lessons-list');
+            if (!container) return;
+            if (tempOverrideExtraLessons.length === 0) {
+                container.innerHTML = `<p class="text-[10px] text-slate-400">追加された講座・補習はありません</p>`;
+                return;
+            }
+            const classes = getAllDetectedClasses();
+            const datalistOpts = classes.map(c => `<option value="${escapeHtml(c)}">`).join('');
+            container.innerHTML = `<datalist id="ov-extra-cls-list">${datalistOpts}</datalist>` + tempOverrideExtraLessons.map((ex, idx) => `
+                <div class="flex items-center gap-1.5 bg-white p-1.5 rounded-xl border border-indigo-200 text-xs">
+                    <input type="text" data-idx="${idx}" data-field="label" value="${escapeHtml(ex.label || '冬期講座')}" placeholder="講座名" class="ov-extra-inp w-24 rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-bold">
+                    <input type="text" data-idx="${idx}" data-field="className" list="ov-extra-cls-list" value="${escapeHtml(ex.className || '')}" placeholder="クラス・科目名" class="ov-extra-inp flex-1 rounded-lg border border-slate-200 px-2 py-1 text-[11px]">
+                    <input type="text" data-idx="${idx}" data-field="timeRange" value="${escapeHtml(ex.timeRange || '')}" placeholder="時間帯" class="ov-extra-inp w-24 rounded-lg border border-slate-200 px-2 py-1 text-[11px]">
+                    <button type="button" data-idx="${idx}" class="del-ov-extra-btn px-2 py-1 text-rose-600 hover:bg-rose-50 rounded-lg font-bold"><i class="fa-solid fa-trash text-[10px]"></i></button>
+                </div>
+            `).join('');
+
+            container.querySelectorAll('.ov-extra-inp').forEach(inp => {
+                inp.addEventListener('input', () => {
+                    const idx = Number(inp.dataset.idx);
+                    tempOverrideExtraLessons[idx][inp.dataset.field] = inp.value;
+                });
+            });
+            container.querySelectorAll('.del-ov-extra-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.idx);
+                    tempOverrideExtraLessons.splice(idx, 1);
+                    renderOverrideExtraLessonsList();
+                });
+            });
+        }
+
+        document.getElementById('add-override-extra-slot-btn').addEventListener('click', () => {
+            const defaultCls = selectedLessonClass || getAllDetectedClasses()[0] || '';
+            tempOverrideExtraLessons.push({
+                id: 'ex-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+                label: '冬期講座',
+                className: defaultCls,
+                timeRange: ''
+            });
+            renderOverrideExtraLessonsList();
+        });
+
         document.getElementById('open-day-override-btn').addEventListener('click', () => {
             document.getElementById('override-modal-title').textContent = `${selectedDateStr} の授業変更・イベント・時制設定`;
             document.getElementById('bulk-event-name').value = '';
             const ov = dayOverrides[selectedDateStr] || {};
             document.getElementById('override-bell-mode').value = ov.bellMode || '50';
             document.getElementById('override-day-of-week').value = ov.dayOfWeek || '';
+            tempOverrideExtraLessons = Array.isArray(ov.extraLessons) ? JSON.parse(JSON.stringify(ov.extraLessons)) : [];
+            renderOverrideExtraLessonsList();
 
             const eff = getEffectiveScheduleForDate(selectedDateStr);
             const listEl = document.getElementById('override-periods-list');
@@ -2849,11 +2986,12 @@
                     periods[inp.dataset.p] = inp.value.trim();
                 }
             });
+            const cleanedExtra = tempOverrideExtraLessons.filter(ex => ex.className && ex.className.trim());
 
-            if (bellMode === '50' && !dayOfWeek && Object.keys(periods).length === 0) {
+            if (bellMode === '50' && !dayOfWeek && Object.keys(periods).length === 0 && cleanedExtra.length === 0) {
                 delete dayOverrides[selectedDateStr];
             } else {
-                dayOverrides[selectedDateStr] = { bellMode, dayOfWeek, periods };
+                dayOverrides[selectedDateStr] = { bellMode, dayOfWeek, periods, extraLessons: cleanedExtra };
             }
 
             saveData();
@@ -3396,6 +3534,66 @@ ${rawText}`;
         document.getElementById('lesson-start-date').addEventListener('change', renderLessonsView);
         document.getElementById('lesson-end-date').addEventListener('change', renderLessonsView);
 
+        // 冬期講座・補習の直接追加モーダル制御
+        document.getElementById('open-extra-lesson-modal-btn').addEventListener('click', () => {
+            const classes = getAllDetectedClasses();
+            document.getElementById('el-class-datalist').innerHTML = classes.map(c => `<option value="${escapeHtml(c)}">`).join('');
+            document.getElementById('el-date').value = selectedDateStr || todayStr;
+            document.getElementById('el-class-name').value = selectedLessonClass || classes[0] || '';
+            document.getElementById('el-label').value = '冬期講座';
+            document.getElementById('el-time-range').value = '';
+            document.getElementById('el-topic').value = '';
+            document.getElementById('extra-lesson-modal').classList.remove('hidden');
+        });
+
+        document.getElementById('close-extra-lesson-btn').addEventListener('click', () => document.getElementById('extra-lesson-modal').classList.add('hidden'));
+        document.getElementById('cancel-extra-lesson-btn').addEventListener('click', () => document.getElementById('extra-lesson-modal').classList.add('hidden'));
+
+        document.getElementById('extra-lesson-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const dStr = document.getElementById('el-date').value;
+            const clsName = document.getElementById('el-class-name').value.trim();
+            const label = document.getElementById('el-label').value.trim() || '冬期講座';
+            const timeRange = document.getElementById('el-time-range').value.trim();
+            const topic = document.getElementById('el-topic').value.trim();
+            if (!dStr || !clsName) return;
+
+            if (!dayOverrides[dStr]) {
+                dayOverrides[dStr] = { bellMode: '50', dayOfWeek: '', periods: {}, extraLessons: [] };
+            }
+            if (!Array.isArray(dayOverrides[dStr].extraLessons)) {
+                dayOverrides[dStr].extraLessons = [];
+            }
+
+            const newId = 'ex-' + Date.now();
+            dayOverrides[dStr].extraLessons.push({
+                id: newId,
+                label,
+                className: clsName,
+                timeRange
+            });
+
+            if (topic) {
+                const planKey = `${clsName}|${dStr}|extra-${newId}`;
+                lessonPlans[planKey] = { topic, done: false };
+            }
+
+            selectedLessonClass = clsName;
+            if (dStr < lessonStartDate) {
+                lessonStartDate = dStr;
+                document.getElementById('lesson-start-date').value = dStr;
+            }
+            if (dStr > lessonEndDate) {
+                lessonEndDate = dStr;
+                document.getElementById('lesson-end-date').value = dStr;
+            }
+
+            document.getElementById('extra-lesson-modal').classList.add('hidden');
+            saveData();
+            renderAll();
+            showToast(`「${label}（${clsName}）」を授業進度に追加しました`, 'success');
+        });
+
         document.getElementById('open-lesson-ai-modal-btn').addEventListener('click', () => {
             document.getElementById('lesson-ai-modal').classList.remove('hidden');
         });
@@ -3421,7 +3619,7 @@ ${rawText}`;
                 const topics = raw.split(/\r?\n/).map(s => s.replace(/^[・\-\*0-9\.\s]+/, '').trim()).filter(Boolean);
                 occurrences.forEach((occ, idx) => {
                     const topicIdx = Math.min(topics.length - 1, Math.floor((idx / occurrences.length) * topics.length));
-                    const key = `${selectedLessonClass}|${occ.date}|${occ.period}`;
+                    const key = `${selectedLessonClass}|${occ.date}|${occ.slotKey}`;
                     if (!lessonPlans[key]) lessonPlans[key] = { topic: '', done: false };
                     lessonPlans[key].topic = topics[topicIdx];
                 });
