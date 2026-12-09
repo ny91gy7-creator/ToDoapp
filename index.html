@@ -1787,17 +1787,24 @@
                     ? (baseTimetable[String(effectiveDow)][String(p)] || '')
                     : '';
                 const hasOverridePeriod = override.periods && Object.prototype.hasOwnProperty.call(override.periods, String(p)) && override.periods[String(p)] !== '';
+                const srcInfo = (override.sourceSlots && override.sourceSlots[String(p)]) || { dow: '', period: '' };
+                const hasSourceSlot = Boolean(srcInfo.dow || srcInfo.period);
+                const sourceSlotText = hasSourceSlot
+                    ? `${srcInfo.dow ? DAY_NAMES[Number(srcInfo.dow)] : ''}${srcInfo.period ? srcInfo.period : ''}`
+                    : '';
+
                 const rawSubject = hasOverridePeriod ? override.periods[String(p)] : baseSubject;
-                const isUnrelatedFlag = Boolean(override.unrelatedPeriods && override.unrelatedPeriods[String(p)]);
+                const isUnrelatedFlag = Boolean(override.unrelatedPeriods && override.unrelatedPeriods[String(p)]) || (!hasOverridePeriod && hasSourceSlot);
                 const isUnrelated = isUnrelatedEventSlot(rawSubject, isUnrelatedFlag);
                 const subject = formatDisplaySlotSubject(rawSubject);
-                const isEvent = isEventSlotText(rawSubject) || isUnrelated;
+                const isEvent = isEventSlotText(rawSubject) || (isUnrelated && Boolean(subject));
                 schedule.push({
                     period: p,
                     start: bell.start,
                     end: bell.end,
                     subject,
-                    isChanged: hasOverridePeriod,
+                    sourceSlotText,
+                    isChanged: hasOverridePeriod || hasSourceSlot,
                     isEvent,
                     isUnrelated
                 });
@@ -1811,7 +1818,7 @@
                 effectiveDow,
                 termStatus,
                 isDaySwapped: Boolean(override.dayOfWeek && Number(override.dayOfWeek) !== naturalDow),
-                hasAnyOverride: Boolean(override.bellMode === '45' || override.dayOfWeek || (override.periods && Object.values(override.periods).some(v => v)) || extraLessons.length > 0),
+                hasAnyOverride: Boolean(override.bellMode === '45' || override.dayOfWeek || (override.periods && Object.values(override.periods).some(v => v)) || (override.sourceSlots && Object.values(override.sourceSlots).some(s => s && (s.dow || s.period))) || extraLessons.length > 0),
                 schedule,
                 extraLessons
             };
@@ -2235,8 +2242,11 @@
                     : slot.isChanged
                     ? 'text-amber-900'
                     : 'text-slate-800';
+                const sourceBadgeHtml = slot.sourceSlotText
+                    ? `<span class="inline-block px-1.5 py-0.2 rounded text-[10px] font-extrabold mr-1 ${slot.isUnrelated ? 'bg-slate-200 text-slate-600' : 'bg-amber-200/90 text-amber-950'}">${escapeHtml(slot.sourceSlotText)}</span>`
+                    : '';
                 const suffixIcon = slot.isUnrelated
-                    ? ' <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-200 text-slate-600 font-bold ml-1">関係外</span>'
+                    ? (slot.subject ? ' <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-200 text-slate-600 font-bold ml-1">関係外</span>' : '')
                     : slot.isEvent
                     ? ' 🎪'
                     : slot.isChanged
@@ -2250,7 +2260,7 @@
                             <span class="text-[11px] font-mono text-slate-400">${slot.start}〜${slot.end}</span>
                         </div>
                         <span class="font-bold ${textClass} text-right">
-                            ${slot.subject ? escapeHtml(slot.subject) : (eff.termStatus.isHoliday ? '長期休業' : '空き')}${suffixIcon}
+                            ${sourceBadgeHtml}${slot.subject ? escapeHtml(slot.subject) : (eff.termStatus.isHoliday ? '長期休業' : (slot.sourceSlotText ? '空き（関係外）' : '空き'))}${suffixIcon}
                         </span>
                     </div>
                 `;
@@ -3016,14 +3026,42 @@
                 const rawVal = (ov.periods && ov.periods[String(slot.period)]) || '';
                 const isUnrel = Boolean((ov.unrelatedPeriods && ov.unrelatedPeriods[String(slot.period)]) || rawVal.startsWith('【関係外】'));
                 const displayVal = rawVal.replace(/^【関係外】\s*/, '');
+                const srcSlot = (ov.sourceSlots && ov.sourceSlots[String(slot.period)]) || { dow: '', period: '' };
+                const dowOpts = [
+                    { v: '', l: '曜日' },
+                    { v: '1', l: '月' },
+                    { v: '2', l: '火' },
+                    { v: '3', l: '水' },
+                    { v: '4', l: '木' },
+                    { v: '5', l: '金' }
+                ].map(o => `<option value="${o.v}" ${String(srcSlot.dow) === o.v ? 'selected' : ''}>${o.l}</option>`).join('');
+                const perOpts = ['<option value="">限</option>'].concat(
+                    [1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${String(srcSlot.period) === String(n) ? 'selected' : ''}>${n}限</option>`)
+                ).join('');
+
                 return `
-                    <div class="flex items-center gap-1.5 text-xs">
-                        <span class="font-bold w-9 text-slate-600 shrink-0">${slot.period}限</span>
-                        <span class="text-[10px] text-slate-400 w-20 truncate shrink-0">基本: ${escapeHtml(slot.subject || '空き')}</span>
-                        <input type="text" data-p="${slot.period}" value="${escapeHtml(displayVal)}" placeholder="変更後の教科 または イベント名" class="ov-period-inp flex-1 min-w-0 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs focus:outline-none focus:border-amber-500">
-                        <label class="flex items-center gap-1 text-[10px] font-bold text-slate-500 whitespace-nowrap cursor-pointer px-1.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200" title="チェックすると時間割上でグレー表示になります">
-                            <input type="checkbox" data-p="${slot.period}" class="ov-unrelated-cb rounded text-slate-600" ${isUnrel ? 'checked' : ''}> 関係なし
-                        </label>
+                    <div class="p-2 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5 text-xs">
+                        <div class="flex items-center justify-between gap-1.5">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="font-bold text-slate-700 shrink-0">${slot.period}限</span>
+                                <span class="text-[10px] text-slate-400 truncate">基本: ${escapeHtml(slot.subject || '空き')}</span>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <span class="text-[10px] font-bold text-amber-800">振替元:</span>
+                                <select data-p="${slot.period}" class="ov-src-dow-sel rounded-lg border border-amber-200 bg-white px-1.5 py-0.5 text-[11px] font-bold text-slate-700">
+                                    ${dowOpts}
+                                </select>
+                                <select data-p="${slot.period}" class="ov-src-per-sel rounded-lg border border-amber-200 bg-white px-1.5 py-0.5 text-[11px] font-bold text-slate-700">
+                                    ${perOpts}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <input type="text" data-p="${slot.period}" value="${escapeHtml(displayVal)}" placeholder="変更後の教科/イベント（自分に関係なければ空欄でOK）" class="ov-period-inp flex-1 min-w-0 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:border-amber-500">
+                            <label class="flex items-center gap-1 text-[10px] font-bold text-slate-500 whitespace-nowrap cursor-pointer px-2 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100" title="チェックすると時間割上でグレー表示になります">
+                                <input type="checkbox" data-p="${slot.period}" class="ov-unrelated-cb rounded text-slate-600" ${isUnrel ? 'checked' : ''}> 関係なし
+                            </label>
+                        </div>
                     </div>
                 `;
             }).join('');
@@ -3036,25 +3074,36 @@
             const dayOfWeek = document.getElementById('override-day-of-week').value;
             const periods = {};
             const unrelatedPeriods = {};
-            document.querySelectorAll('.ov-period-inp').forEach(inp => {
-                const val = inp.value.trim();
-                if (val) {
-                    const p = inp.dataset.p;
-                    const isUnrel = document.querySelector(`.ov-unrelated-cb[data-p="${p}"]`)?.checked;
-                    if (isUnrel) {
-                        unrelatedPeriods[p] = true;
-                        periods[p] = val.startsWith('【関係外】') ? val : `【関係外】${val.replace(/^【イベント】\s*/, '')}`;
-                    } else {
-                        periods[p] = val;
-                    }
+            const sourceSlots = {};
+
+            for (let p = 1; p <= 7; p++) {
+                const pStr = String(p);
+                const inp = document.querySelector(`.ov-period-inp[data-p="${pStr}"]`);
+                const val = inp ? inp.value.trim() : '';
+                const isUnrel = Boolean(document.querySelector(`.ov-unrelated-cb[data-p="${pStr}"]`)?.checked);
+                const srcDow = document.querySelector(`.ov-src-dow-sel[data-p="${pStr}"]`)?.value || '';
+                const srcPer = document.querySelector(`.ov-src-per-sel[data-p="${pStr}"]`)?.value || '';
+
+                if (srcDow || srcPer) {
+                    sourceSlots[pStr] = { dow: srcDow, period: srcPer };
                 }
-            });
+                if (val) {
+                    if (isUnrel) {
+                        unrelatedPeriods[pStr] = true;
+                        periods[pStr] = val.startsWith('【関係外】') ? val : `【関係外】${val.replace(/^【イベント】\s*/, '')}`;
+                    } else {
+                        periods[pStr] = val;
+                    }
+                } else if (isUnrel) {
+                    unrelatedPeriods[pStr] = true;
+                }
+            }
             const cleanedExtra = tempOverrideExtraLessons.filter(ex => ex.className && ex.className.trim());
 
-            if (bellMode === '50' && !dayOfWeek && Object.keys(periods).length === 0 && cleanedExtra.length === 0) {
+            if (bellMode === '50' && !dayOfWeek && Object.keys(periods).length === 0 && Object.keys(sourceSlots).length === 0 && Object.keys(unrelatedPeriods).length === 0 && cleanedExtra.length === 0) {
                 delete dayOverrides[selectedDateStr];
             } else {
-                dayOverrides[selectedDateStr] = { bellMode, dayOfWeek, periods, unrelatedPeriods, extraLessons: cleanedExtra };
+                dayOverrides[selectedDateStr] = { bellMode, dayOfWeek, periods, unrelatedPeriods, sourceSlots, extraLessons: cleanedExtra };
             }
 
             saveData();
