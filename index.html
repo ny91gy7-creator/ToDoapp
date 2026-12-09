@@ -261,20 +261,20 @@
                                 <i class="fa-solid fa-plus"></i> この日に追加
                             </button>
                             <button id="open-day-override-btn" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold transition flex items-center gap-1 whitespace-nowrap">
-                                <i class="fa-solid fa-arrows-rotate"></i> 授業変更
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- その日の時間割一覧（コンパクト表示） -->
-                    <div id="selected-day-timetable" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5"></div>
-
-                    <!-- その日のタスク・予定一覧 -->
-                    <div class="pt-2 border-t border-slate-100">
+                    <!-- その日のタスク・予定一覧（上側に配置） -->
+                    <div>
                         <h4 class="text-[11px] font-bold text-slate-600 mb-1.5 flex items-center gap-1">
                             <i class="fa-regular fa-calendar-check text-indigo-600"></i> この日の予定・締め切り仕事
                         </h4>
                         <div id="selected-day-tasks" class="space-y-1.5"></div>
+                    </div>
+
+                    <!-- その日の時間割一覧（下側に縦1〜7限で配置） -->
+                    <div class="pt-2.5 border-t border-slate-100">
+                        <h4 class="text-[11px] font-bold text-slate-600 mb-1.5 flex items-center gap-1">
+                            <i class="fa-solid fa-clock text-amber-600"></i> この日の時間割（1〜7限）
+                        </h4>
+                        <div id="selected-day-timetable" class="flex flex-col gap-1.5"></div>
                     </div>
                 </div>
             </section>
@@ -2134,12 +2134,12 @@
 
             const ttContainer = document.getElementById('selected-day-timetable');
             ttContainer.innerHTML = eff.schedule.map(slot => `
-                <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl border text-xs ${slot.isEvent ? 'bg-rose-50 border-rose-300' : slot.isChanged ? 'bg-amber-50 border-amber-300' : slot.subject ? 'bg-slate-50 border-slate-200' : 'bg-white border-slate-100 opacity-60'}">
-                    <div class="flex items-center gap-2">
-                        <span class="font-bold text-slate-500 w-8">${slot.period}限</span>
-                        <span class="text-[10px] font-mono text-slate-400">${slot.start}〜${slot.end}</span>
+                <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border text-xs ${slot.isEvent ? 'bg-rose-50 border-rose-300' : slot.isChanged ? 'bg-amber-50 border-amber-300' : slot.subject ? 'bg-slate-50 border-slate-200' : 'bg-white border-slate-100 opacity-60'}">
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <span class="font-bold text-slate-600 w-8">${slot.period}限</span>
+                        <span class="text-[11px] font-mono text-slate-400">${slot.start}〜${slot.end}</span>
                     </div>
-                    <span class="font-bold ${slot.isEvent ? 'text-rose-800' : slot.isChanged ? 'text-amber-900' : 'text-slate-800'} truncate max-w-[160px]">
+                    <span class="font-bold ${slot.isEvent ? 'text-rose-800' : slot.isChanged ? 'text-amber-900' : 'text-slate-800'} text-right">
                         ${slot.subject ? escapeHtml(slot.subject) : (eff.termStatus.isHoliday ? '長期休業' : '空き')}
                         ${slot.isEvent ? ' 🎪' : slot.isChanged ? ' 🔄' : ''}
                     </span>
