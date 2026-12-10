@@ -277,6 +277,15 @@
                         <div id="selected-day-tasks" class="space-y-1.5"></div>
                     </div>
 
+                    <!-- その日専用の自由メモ書き欄 -->
+                    <div class="pt-2 border-t border-slate-100">
+                        <label for="selected-day-memo-input" class="text-[11px] font-bold text-slate-600 mb-1 flex items-center justify-between">
+                            <span><i class="fa-regular fa-note-sticky text-amber-500 mr-1"></i>この日のメモ書き（自動保存）</span>
+                            <span id="selected-day-memo-status" class="text-[10px] font-normal text-slate-400"></span>
+                        </label>
+                        <textarea id="selected-day-memo-input" rows="2" placeholder="この日の備忘録・連絡事項・気づきなどを自由にメモ..." class="w-full rounded-xl border border-amber-200/80 bg-amber-50/40 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-amber-400 focus:bg-white transition"></textarea>
+                    </div>
+
                     <!-- その日の時間割一覧（下側に縦1〜7限で配置） -->
                     <div class="pt-2.5 border-t border-slate-100">
                         <h4 class="text-[11px] font-bold text-slate-600 mb-1.5 flex items-center gap-1">
@@ -1372,6 +1381,7 @@
         let termSchedules = { term1Start: '', term1End: '', term2Start: '', term2End: '', term3Start: '', term3End: '' };
         let bellSchedules = JSON.parse(JSON.stringify(DEFAULT_BELLS));
         let dayOverrides = {};
+        let dayMemos = {};
         let lessonPlans = {};
 
         let selectedProjectFilter = 'all';
@@ -1405,6 +1415,7 @@
                 if (parsed.termSchedules) termSchedules = { ...termSchedules, ...parsed.termSchedules };
                 if (parsed.bellSchedules) bellSchedules = parsed.bellSchedules;
                 if (parsed.dayOverrides) dayOverrides = parsed.dayOverrides;
+                if (parsed.dayMemos) dayMemos = parsed.dayMemos;
                 if (parsed.lessonPlans) lessonPlans = parsed.lessonPlans;
                 normalizeProjectsAndItems();
             } catch (e) {
@@ -1418,6 +1429,7 @@
                 baseTimetable: JSON.parse(JSON.stringify(baseTimetable)),
                 termSchedules: JSON.parse(JSON.stringify(termSchedules)),
                 dayOverrides: JSON.parse(JSON.stringify(dayOverrides)),
+                dayMemos: JSON.parse(JSON.stringify(dayMemos)),
                 lessonPlans: JSON.parse(JSON.stringify(lessonPlans))
             };
         }
@@ -1434,6 +1446,7 @@
                     termSchedules,
                     bellSchedules,
                     dayOverrides,
+                    dayMemos,
                     lessonPlans
                 }));
             } catch (e) {
@@ -1587,6 +1600,7 @@
                     termSchedules: JSON.stringify(termSchedules),
                     bellSchedules: JSON.stringify(bellSchedules),
                     dayOverrides: JSON.stringify(dayOverrides),
+                    dayMemos: JSON.stringify(dayMemos),
                     lessonPlans: JSON.stringify(lessonPlans),
                     updatedAt: Date.now()
                 }, { merge: true });
@@ -1647,6 +1661,7 @@
                             if (data.termSchedules) termSchedules = { ...termSchedules, ...JSON.parse(data.termSchedules) };
                             if (data.bellSchedules) bellSchedules = JSON.parse(data.bellSchedules);
                             if (data.dayOverrides) dayOverrides = JSON.parse(data.dayOverrides);
+                            if (data.dayMemos) dayMemos = JSON.parse(data.dayMemos);
                             if (data.lessonPlans) lessonPlans = JSON.parse(data.lessonPlans);
                             normalizeProjectsAndItems();
                             snapshotCurrentYearToArchive();
@@ -1730,6 +1745,7 @@
                     termSchedules: JSON.stringify(termSchedules),
                     bellSchedules: JSON.stringify(bellSchedules),
                     dayOverrides: JSON.stringify(dayOverrides),
+                    dayMemos: JSON.stringify(dayMemos),
                     lessonPlans: JSON.stringify(lessonPlans),
                     updatedAt: Date.now()
                 }, { merge: true }), 8000, '送信タイムアウト（Firestore Databaseが未作成か、ルールが非公開の可能性があります）');
@@ -1774,6 +1790,7 @@
                         if (data.termSchedules) termSchedules = { ...termSchedules, ...JSON.parse(data.termSchedules) };
                         if (data.bellSchedules) bellSchedules = JSON.parse(data.bellSchedules);
                         if (data.dayOverrides) dayOverrides = JSON.parse(data.dayOverrides);
+                        if (data.dayMemos) dayMemos = JSON.parse(data.dayMemos);
                         if (data.lessonPlans) lessonPlans = JSON.parse(data.lessonPlans);
                         normalizeProjectsAndItems();
                         snapshotCurrentYearToArchive();
@@ -1827,6 +1844,7 @@
                     if (parsed.termSchedules) termSchedules = { ...termSchedules, ...parsed.termSchedules };
                     if (parsed.bellSchedules) bellSchedules = parsed.bellSchedules;
                     if (parsed.dayOverrides) dayOverrides = parsed.dayOverrides;
+                    if (parsed.dayMemos) dayMemos = parsed.dayMemos;
                     if (parsed.lessonPlans) lessonPlans = parsed.lessonPlans;
                     normalizeProjectsAndItems();
                     saveData();
@@ -2246,6 +2264,7 @@
                     });
 
                 const hasScheduleChange = eff.hasAnyOverride || dayItems.some(i => i.category === 'schedule' && !i.subtle);
+                const hasDayMemo = Boolean(dayMemos[dateStr] && dayMemos[dateStr].trim());
                 const changeHint = eff.isDaySwapped ? `${DAY_NAMES[eff.effectiveDow]}曜時間割` : eff.bellMode === '45' ? '45分時制' : '授業変更あり';
                 const hasMustAttend = dayItems.some(i => i.mustAttend && !i.completed);
                 const hasWeekendAttendance = (dateObj.getDay() === 0 || dateObj.getDay() === 6) && dayItems.some(i => i.attendance && !i.completed);
@@ -2292,6 +2311,7 @@
                                 ${holidayName ? `<span class="text-[8px] font-bold text-rose-500 truncate leading-none" title="${holidayName}">${holidayName}</span>` : ''}
                             </div>
                             <div class="flex items-center gap-0.5 shrink-0">
+                                ${hasDayMemo ? `<span class="text-[9px] text-amber-500 mr-0.5" title="この日のメモあり">📝</span>` : ''}
                                 ${hasMustAttend ? `<span class="w-1.5 h-1.5 rounded-full bg-red-500 mr-0.5" title="絶対参加の約束あり"></span>` : ''}
                                 ${hasWeekendAttendance && !hasMustAttend ? `<span class="text-[8px] font-bold px-1 rounded bg-orange-500 text-white">出勤</span>` : ''}
                                 ${hasScheduleChange
@@ -2406,559 +2426,14 @@
                 dayTasksContainer.innerHTML = dayItems.map(createTaskCardHtml).join('');
                 attachTaskCardListeners(dayTasksContainer);
             }
-        }
 
-        function renderProjectBoard() {
-            const grid = document.getElementById('project-board-grid');
-            const showCompleted = document.getElementById('show-completed-toggle').checked;
-            const showSubtle = document.getElementById('show-subtle-toggle').checked;
-
-            const targetProjects = selectedProjectFilter === 'all'
-                ? projects
-                : projects.filter(p => p.id === selectedProjectFilter);
-
-            grid.innerHTML = targetProjects.map(pj => {
-                const style = COLOR_STYLES[pj.color] || COLOR_STYLES.blue;
-                const pjItems = items
-                    .filter(i => {
-                        if (i.projectId !== pj.id) return false;
-                        if (!showCompleted && i.completed) return false;
-                        if (!showSubtle && i.subtle) return false;
-                        if (selectedCategoryFilter === 'mustAttend' && !i.mustAttend) return false;
-                        if (selectedCategoryFilter === 'attendance' && !i.attendance) return false;
-                        if (selectedCategoryFilter === 'student' && !i.studentShare) return false;
-                        return true;
-                    })
-                    .sort((a, b) => (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99'));
-
-                const cardsHtml = pjItems.map(item => {
-                    const isOverdue = !item.completed && !item.subtle && item.date && item.date < todayStr;
-                    const shortDate = item.date ? item.date.slice(5).replace('-', '/') : '';
-                    return `
-                        <div class="rounded-xl border ${item.mustAttend && !item.completed ? 'bg-red-50/40 border-red-400' : 'bg-white border-slate-200'} px-2.5 py-2 shadow-2xs transition hover:shadow-sm ${item.completed ? 'opacity-55' : ''}">
-                            <div class="flex items-start gap-2">
-                                <input type="checkbox" data-id="${item.id}" class="toggle-complete-cb mt-0.5 w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0" ${item.completed ? 'checked' : ''}>
-                                <div class="flex-1 min-w-0">
-                                    <div class="flex items-start justify-between gap-1">
-                                        <p class="text-xs font-bold text-slate-800 leading-snug break-words ${item.completed ? 'line-through text-slate-400' : ''}">
-                                            <span class="mr-0.5">${item.mustAttend ? '🚨' : item.type === 'event' ? '📅' : '✅'}</span>${escapeHtml(item.title)}
-                                        </p>
-                                        <div class="flex items-center shrink-0 -mr-1 -mt-0.5">
-                                            <button data-id="${item.id}" class="edit-item-btn p-1 text-slate-400 hover:text-indigo-600 rounded" title="編集">
-                                                <i class="fa-solid fa-pen text-[10px]"></i>
-                                            </button>
-                                            <button data-id="${item.id}" class="delete-item-btn p-1 text-slate-400 hover:text-rose-600 rounded" title="削除">
-                                                <i class="fa-solid fa-trash text-[10px]"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                    ${(shortDate || item.memo) ? `
-                                        <div class="flex items-center gap-2 mt-0.5 text-[10px] text-slate-500">
-                                            ${shortDate ? `<span class="font-bold shrink-0 ${isOverdue ? 'text-rose-600' : 'text-slate-500'}">${shortDate}${item.time ? ' ' + item.time : ''}</span>` : ''}
-                                            ${item.memo ? `<span class="truncate text-amber-700" title="${escapeHtml(item.memo)}">📝 ${escapeHtml(item.memo)}</span>` : ''}
-                                        </div>
-                                    ` : ''}
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-
-                return `
-                    <div class="bg-slate-100/80 rounded-2xl border border-slate-200 p-2 flex flex-col gap-1.5">
-                        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl border ${style.boardHeader}">
-                            <h3 class="text-xs font-bold flex items-center gap-1.5">
-                                <span class="w-2.5 h-2.5 rounded-full ${style.dot}"></span>
-                                <span>${escapeHtml(pj.name)}</span>
-                            </h3>
-                            <span class="px-1.5 py-0.2 rounded-full bg-white text-[10px] font-bold text-slate-700 border border-slate-200">${pjItems.length}</span>
-                        </div>
-                        <div class="space-y-1.5">
-                            ${pjItems.length === 0
-                                ? `<p class="text-[11px] text-slate-400 text-center py-3">予定・仕事なし</p>`
-                                : cardsHtml
-                            }
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            attachTaskCardListeners(grid);
-        }
-
-        function getAllDetectedClasses() {
-            const set = new Set();
-            Object.values(baseTimetable).forEach(dayObj => {
-                Object.values(dayObj).forEach(subj => {
-                    if (subj && subj.trim() && subj !== '職員会議' && subj !== 'LHR' && !isEventSlotText(subj)) {
-                        set.add(subj.trim());
-                    }
-                });
-            });
-            Object.values(dayOverrides).forEach(ov => {
-                if (ov.periods) {
-                    Object.values(ov.periods).forEach(subj => {
-                        if (subj && subj.trim() && subj !== '職員会議' && subj !== 'LHR' && !isEventSlotText(subj)) {
-                            set.add(subj.trim());
-                        }
-                    });
-                }
-                if (Array.isArray(ov.extraLessons)) {
-                    ov.extraLessons.forEach(ex => {
-                        if (ex.className && ex.className.trim()) {
-                            set.add(ex.className.trim());
-                        }
-                    });
-                }
-            });
-            return Array.from(set);
-        }
-
-        function computeLessonOccurrences(className, startStr, endStr) {
-            if (!className || !startStr || !endStr) return [];
-            const sParts = startStr.split('-').map(Number);
-            const eParts = endStr.split('-').map(Number);
-            const cur = new Date(sParts[0], sParts[1] - 1, sParts[2]);
-            const end = new Date(eParts[0], eParts[1] - 1, eParts[2]);
-
-            const list = [];
-            let safety = 0;
-            while (cur <= end && safety < 366) {
-                const dStr = formatDateStr(cur);
-                const eff = getEffectiveScheduleForDate(dStr);
-                eff.schedule.forEach(slot => {
-                    if (slot.subject && slot.subject.trim() === className) {
-                        list.push({
-                            date: dStr,
-                            dow: DAY_NAMES[eff.naturalDow],
-                            slotKey: String(slot.period),
-                            slotLabel: `${slot.period}限`,
-                            timeText: `${slot.start}〜${slot.end}`
-                        });
-                    }
-                });
-                eff.extraLessons.forEach((ex, idx) => {
-                    if (ex.className && ex.className.trim() === className) {
-                        list.push({
-                            date: dStr,
-                            dow: DAY_NAMES[eff.naturalDow],
-                            slotKey: `extra-${ex.id || idx}`,
-                            slotLabel: ex.label || '冬期講座',
-                            timeText: ex.timeRange || ''
-                        });
-                    }
-                });
-                cur.setDate(cur.getDate() + 1);
-                safety++;
+            const dayMemoInp = document.getElementById('selected-day-memo-input');
+            const dayMemoStatus = document.getElementById('selected-day-memo-status');
+            if (dayMemoInp) {
+                dayMemoInp.value = dayMemos[selectedDateStr] || '';
             }
-            return list;
-        }
-
-        function renderLessonsView() {
-            const classes = getAllDetectedClasses();
-            const tabsEl = document.getElementById('lesson-class-tabs');
-
-            if (classes.length === 0) {
-                tabsEl.innerHTML = `<span class="text-xs text-slate-400">「マイ時間割」に担当クラス・教科を登録するか、「冬期講座・補習を追加」から登録すると自動で表示されます</span>`;
-                document.getElementById('lesson-stats-bar').innerHTML = '';
-                document.getElementById('lesson-schedule-list').innerHTML = '';
-                return;
-            }
-
-            if (!selectedLessonClass || !classes.includes(selectedLessonClass)) {
-                selectedLessonClass = classes[0];
-            }
-
-            tabsEl.innerHTML = classes.map(cls => {
-                const active = cls === selectedLessonClass;
-                return `<button data-cls="${escapeHtml(cls)}" class="lesson-cls-tab px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${active ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${escapeHtml(cls)}</button>`;
-            }).join('');
-
-            tabsEl.querySelectorAll('.lesson-cls-tab').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    selectedLessonClass = btn.dataset.cls;
-                    renderLessonsView();
-                });
-            });
-
-            lessonStartDate = document.getElementById('lesson-start-date').value;
-            lessonEndDate = document.getElementById('lesson-end-date').value;
-            const occurrences = computeLessonOccurrences(selectedLessonClass, lessonStartDate, lessonEndDate);
-
-            let doneCount = 0;
-            occurrences.forEach(occ => {
-                const key = `${selectedLessonClass}|${occ.date}|${occ.slotKey}`;
-                if (lessonPlans[key]?.done) doneCount++;
-            });
-
-            document.getElementById('lesson-stats-bar').innerHTML = `
-                <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-2.5 text-center">
-                    <span class="text-[11px] text-indigo-700 font-bold block">期間内の総授業数</span>
-                    <span class="text-base font-bold text-indigo-900">${occurrences.length} <small class="text-xs">回</small></span>
-                </div>
-                <div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-2.5 text-center">
-                    <span class="text-[11px] text-emerald-700 font-bold block">実施済み</span>
-                    <span class="text-base font-bold text-emerald-900">${doneCount} <small class="text-xs">回</small></span>
-                </div>
-                <div class="bg-amber-50/70 border border-amber-100 rounded-xl p-2.5 text-center">
-                    <span class="text-[11px] text-amber-800 font-bold block">残り授業数</span>
-                    <span class="text-base font-bold text-amber-900">${Math.max(0, occurrences.length - doneCount)} <small class="text-xs">回</small></span>
-                </div>
-            `;
-
-            const listEl = document.getElementById('lesson-schedule-list');
-            if (occurrences.length === 0) {
-                listEl.innerHTML = `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-400">指定期間内にこのクラスの授業予定はありません。</div>`;
-                return;
-            }
-
-            listEl.innerHTML = occurrences.map((occ, idx) => {
-                const key = `${selectedLessonClass}|${occ.date}|${occ.slotKey}`;
-                const plan = lessonPlans[key] || { topic: '', done: false };
-                return `
-                    <div class="bg-white rounded-2xl border ${plan.done ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200'} p-3 flex flex-col sm:flex-row sm:items-center gap-2.5 shadow-xs">
-                        <div class="flex items-center gap-2.5 min-w-[205px]">
-                            <input type="checkbox" data-key="${escapeHtml(key)}" class="lesson-done-cb w-4 h-4 rounded text-emerald-600 cursor-pointer" ${plan.done ? 'checked' : ''}>
-                            <span class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-bold shrink-0">第${idx + 1}回</span>
-                            <div>
-                                <div class="text-xs font-bold text-slate-800">${occ.date} (${occ.dow}) ${escapeHtml(occ.slotLabel)}</div>
-                                ${occ.timeText ? `<div class="text-[10px] text-slate-500">${escapeHtml(occ.timeText)}</div>` : ''}
-                            </div>
-                        </div>
-                        <input type="text" data-key="${escapeHtml(key)}" value="${escapeHtml(plan.topic)}" placeholder="この回で扱う単元・内容・小テスト予定などを入力..." class="lesson-topic-input flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500 ${plan.done ? 'line-through text-slate-400' : ''}">
-                    </div>
-                `;
-            }).join('');
-
-            listEl.querySelectorAll('.lesson-done-cb').forEach(cb => {
-                cb.addEventListener('change', () => {
-                    const k = cb.dataset.key;
-                    if (!lessonPlans[k]) lessonPlans[k] = { topic: '', done: false };
-                    lessonPlans[k].done = cb.checked;
-                    saveData();
-                    renderLessonsView();
-                });
-            });
-
-            listEl.querySelectorAll('.lesson-topic-input').forEach(inp => {
-                inp.addEventListener('change', () => {
-                    const k = inp.dataset.key;
-                    if (!lessonPlans[k]) lessonPlans[k] = { topic: '', done: false };
-                    lessonPlans[k].topic = inp.value;
-                    saveData();
-                });
-            });
-        }
-
-        function renderAll() {
-            const fiscalBadge = document.getElementById('current-fiscal-label');
-            if (fiscalBadge) fiscalBadge.textContent = `${fiscalYear}年度`;
-            renderFilters();
-            renderSummary();
-            renderPcTodayFocus();
-            renderList();
-            renderCalendar();
-            renderSelectedDatePanel();
-            renderProjectBoard();
-            renderLessonsView();
-        }
-
-        // タスク追加・編集・画面切替イベント（複数日一括登録＆出勤/生徒共有/控えめ表示対応）
-        let mUrgent = false;
-        let mImportant = false;
-        let mSubtle = false;
-        let mMustAttend = false;
-        let mAttendance = false;
-        let mStudentShare = false;
-        const mUrgentBtn = document.getElementById('m-urgent-btn');
-        const mImportantBtn = document.getElementById('m-important-btn');
-        const mSubtleBtn = document.getElementById('m-subtle-btn');
-        const mMustAttendBtn = document.getElementById('m-must-attend-btn');
-        const mAttendanceBtn = document.getElementById('m-attendance-btn');
-        const mStudentShareBtn = document.getElementById('m-student-share-btn');
-
-        mMustAttendBtn.addEventListener('click', () => {
-            mMustAttend = !mMustAttend;
-            mMustAttendBtn.className = mMustAttend
-                ? 'px-2 py-1 rounded-lg border border-red-500 bg-red-600 text-white font-bold whitespace-nowrap'
-                : 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
-        });
-
-        mAttendanceBtn.addEventListener('click', () => {
-            mAttendance = !mAttendance;
-            mAttendanceBtn.className = mAttendance
-                ? 'px-2 py-1 rounded-lg border border-sky-400 bg-sky-100 text-sky-900 font-bold whitespace-nowrap'
-                : 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
-        });
-
-        mStudentShareBtn.addEventListener('click', () => {
-            mStudentShare = !mStudentShare;
-            mStudentShareBtn.className = mStudentShare
-                ? 'px-2 py-1 rounded-lg border border-rose-300 bg-rose-100 text-rose-800 font-bold whitespace-nowrap'
-                : 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
-        });
-
-        mSubtleBtn.addEventListener('click', () => {
-            mSubtle = !mSubtle;
-            mSubtleBtn.className = mSubtle
-                ? 'px-2 py-1 rounded-lg border border-slate-400 bg-slate-200 text-slate-800 font-bold whitespace-nowrap'
-                : 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
-        });
-
-        mUrgentBtn.addEventListener('click', () => {
-            mUrgent = !mUrgent;
-            mUrgentBtn.className = mUrgent
-                ? 'px-2 py-1 rounded-lg border border-rose-300 bg-rose-100 text-rose-700 font-bold whitespace-nowrap'
-                : 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
-        });
-
-        mImportantBtn.addEventListener('click', () => {
-            mImportant = !mImportant;
-            mImportantBtn.className = mImportant
-                ? 'px-2 py-1 rounded-lg border border-amber-300 bg-amber-100 text-amber-700 font-bold whitespace-nowrap'
-                : 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
-        });
-
-        document.getElementById('mobile-quick-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const title = document.getElementById('m-title').value.trim();
-            if (!title) return;
-
-            const startDateVal = document.getElementById('m-date').value;
-            const endDateVal = document.getElementById('m-end-date').value;
-            const targetDates = expandDateRange(startDateVal, endDateVal);
-            const batchId = targetDates.length > 1 ? 'batch-' + Date.now() : '';
-
-            targetDates.slice().reverse().forEach((dStr, idx) => {
-                items.unshift({
-                    id: 'item-' + Date.now() + '-' + idx,
-                    batchId,
-                    type: document.getElementById('m-type').value,
-                    title,
-                    date: dStr,
-                    time: document.getElementById('m-time').value,
-                    projectId: document.getElementById('m-project').value,
-                    mustAttend: mMustAttend,
-                    attendance: mAttendance,
-                    studentShare: mStudentShare,
-                    subtle: mSubtle,
-                    urgent: mUrgent,
-                    important: mImportant,
-                    completed: false,
-                    memo: document.getElementById('m-memo').value.trim()
-                });
-            });
-
-            document.getElementById('m-title').value = '';
-            document.getElementById('m-end-date').value = '';
-            document.getElementById('m-memo').value = '';
-            mMustAttend = false;
-            mAttendance = false;
-            mStudentShare = false;
-            mSubtle = false;
-            mUrgent = false;
-            mImportant = false;
-            mMustAttendBtn.className = 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
-            mAttendanceBtn.className = 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
-            mStudentShareBtn.className = 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
-            mSubtleBtn.className = 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
-            mUrgentBtn.className = 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
-            mImportantBtn.className = 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
-            saveData();
-            renderAll();
-            showToast(targetDates.length > 1 ? `${targetDates.length}日分の予定を一括登録しました` : '追加しました', 'success');
-        });
-
-        document.getElementById('show-completed-toggle').addEventListener('change', renderAll);
-        document.getElementById('show-subtle-toggle').addEventListener('change', renderAll);
-        document.getElementById('show-events-toggle').addEventListener('change', renderAll);
-
-        document.getElementById('tab-today-tasks-btn').addEventListener('click', () => {
-            taskScopeMode = 'today';
-            renderAll();
-        });
-        document.getElementById('tab-all-tasks-btn').addEventListener('click', () => {
-            taskScopeMode = 'all';
-            renderAll();
-        });
-
-        function openEditModal(id) {
-            const target = items.find(i => i.id === id);
-            if (!target) return;
-            document.getElementById('edit-id').value = target.id;
-            document.getElementById('edit-type').value = target.type;
-            document.getElementById('edit-title').value = target.title;
-            document.getElementById('edit-date').value = target.date || '';
-            document.getElementById('edit-time').value = target.time || '';
-            document.getElementById('edit-project').value = target.projectId;
-            document.getElementById('edit-must-attend').checked = Boolean(target.mustAttend);
-            document.getElementById('edit-attendance').checked = Boolean(target.attendance);
-            document.getElementById('edit-student-share').checked = Boolean(target.studentShare);
-            document.getElementById('edit-subtle').checked = Boolean(target.subtle);
-            document.getElementById('edit-urgent').checked = Boolean(target.urgent);
-            document.getElementById('edit-important').checked = Boolean(target.important);
-            document.getElementById('edit-memo').value = target.memo || '';
-            document.getElementById('edit-modal').classList.remove('hidden');
-        }
-
-        document.getElementById('close-edit-modal-btn')?.addEventListener('click', () => document.getElementById('edit-modal').classList.add('hidden'));
-        document.getElementById('cancel-edit-modal-btn')?.addEventListener('click', () => document.getElementById('edit-modal').classList.add('hidden'));
-
-        document.getElementById('edit-task-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const id = document.getElementById('edit-id').value;
-            const target = items.find(i => i.id === id);
-            if (target) {
-                target.type = document.getElementById('edit-type').value;
-                target.title = document.getElementById('edit-title').value.trim();
-                target.date = document.getElementById('edit-date').value;
-                target.time = document.getElementById('edit-time').value;
-                target.projectId = document.getElementById('edit-project').value;
-                target.mustAttend = document.getElementById('edit-must-attend').checked;
-                target.attendance = document.getElementById('edit-attendance').checked;
-                target.studentShare = document.getElementById('edit-student-share').checked;
-                target.subtle = document.getElementById('edit-subtle').checked;
-                target.urgent = document.getElementById('edit-urgent').checked;
-                target.important = document.getElementById('edit-important').checked;
-                target.memo = document.getElementById('edit-memo').value.trim();
-                saveData();
-                renderAll();
-                showToast('更新しました', 'success');
-            }
-            document.getElementById('edit-modal').classList.add('hidden');
-        });
-
-        // カレンダー選択日＆ヘッダーからの直接予定・仕事追加モーダル制御
-        function openQuickDateAddModal(defaultType = 'event') {
-            const parts = selectedDateStr.split('-').map(Number);
-            const dObj = new Date(parts[0], parts[1] - 1, parts[2]);
-            document.getElementById('quick-date-add-title').innerHTML = `<i class="fa-solid fa-calendar-plus text-indigo-600"></i> ${parts[1]}月${parts[2]}日 (${DAY_NAMES[dObj.getDay()]}) に予定・仕事を追加`;
-            document.getElementById('qd-type').value = defaultType;
-            document.getElementById('qd-title').value = '';
-            document.getElementById('qd-date').value = selectedDateStr;
-            document.getElementById('qd-end-date').value = '';
-            document.getElementById('qd-time').value = '';
-            document.getElementById('qd-must-attend').checked = false;
-            document.getElementById('qd-attendance').checked = false;
-            document.getElementById('qd-student-share').checked = false;
-            document.getElementById('qd-subtle').checked = false;
-            document.getElementById('qd-urgent').checked = false;
-            document.getElementById('qd-important').checked = false;
-            document.getElementById('qd-memo').value = '';
-            document.getElementById('quick-date-add-modal').classList.remove('hidden');
-            setTimeout(() => document.getElementById('qd-title').focus(), 50);
-        }
-
-        document.getElementById('open-quick-date-add-btn').addEventListener('click', () => openQuickDateAddModal('event'));
-        document.getElementById('open-header-quick-add-btn').addEventListener('click', () => openQuickDateAddModal('task'));
-
-        document.getElementById('close-quick-date-add-btn').addEventListener('click', () => document.getElementById('quick-date-add-modal').classList.add('hidden'));
-        document.getElementById('cancel-quick-date-add-btn').addEventListener('click', () => document.getElementById('quick-date-add-modal').classList.add('hidden'));
-
-        document.getElementById('quick-date-add-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const title = document.getElementById('qd-title').value.trim();
-            if (!title) return;
-
-            const startDateVal = document.getElementById('qd-date').value;
-            const endDateVal = document.getElementById('qd-end-date').value;
-            const targetDates = expandDateRange(startDateVal, endDateVal);
-            const batchId = targetDates.length > 1 ? 'batch-' + Date.now() : '';
-
-            targetDates.slice().reverse().forEach((dStr, idx) => {
-                items.unshift({
-                    id: 'item-' + Date.now() + '-' + idx,
-                    batchId,
-                    type: document.getElementById('qd-type').value,
-                    title,
-                    date: dStr,
-                    time: document.getElementById('qd-time').value,
-                    projectId: document.getElementById('qd-project').value,
-                    mustAttend: document.getElementById('qd-must-attend').checked,
-                    attendance: document.getElementById('qd-attendance').checked,
-                    studentShare: document.getElementById('qd-student-share').checked,
-                    subtle: document.getElementById('qd-subtle').checked,
-                    urgent: document.getElementById('qd-urgent').checked,
-                    important: document.getElementById('qd-important').checked,
-                    completed: false,
-                    memo: document.getElementById('qd-memo').value.trim()
-                });
-            });
-
-            document.getElementById('quick-date-add-modal').classList.add('hidden');
-            saveData();
-            renderAll();
-            showToast(targetDates.length > 1 ? `${targetDates.length}日分の予定を一括登録しました` : '選択日に追加しました', 'success');
-        });
-
-        function updateViewVisibility() {
-            const splitEl = document.getElementById('split-view-container');
-            const boardEl = document.getElementById('board-view-container');
-            const lessonsEl = document.getElementById('lessons-view-container');
-            const tasksSec = document.getElementById('tasks-section');
-            const calSec = document.getElementById('calendar-section');
-            const detailCard = document.getElementById('selected-date-detail-card');
-            const todayTabBox = document.getElementById('tab-today-tasks-btn')?.parentElement;
-            const listHeadingBox = document.getElementById('list-section-heading')?.parentElement;
-            const listContainer = document.getElementById('task-list-container');
-
-            const isDesktop = window.innerWidth >= 1024;
-            if (isDesktop) {
-                splitEl.classList.toggle('hidden', currentPcView !== 'split');
-                boardEl.classList.toggle('hidden', currentPcView !== 'board');
-                lessonsEl.classList.toggle('hidden', currentPcView !== 'lessons');
-                tasksSec.classList.remove('hidden');
-                calSec.classList.remove('hidden');
-                if (detailCard) detailCard.classList.remove('hidden');
-                if (todayTabBox) todayTabBox.classList.remove('hidden');
-                if (listHeadingBox) listHeadingBox.classList.remove('hidden');
-                if (listContainer) listContainer.classList.remove('hidden');
-
-                const btnMap = {
-                    split: document.getElementById('view-split-btn'),
-                    board: document.getElementById('view-board-btn'),
-                    lessons: document.getElementById('view-lessons-btn')
-                };
-                Object.entries(btnMap).forEach(([k, btn]) => {
-                    btn.className = k === currentPcView
-                        ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition flex items-center gap-1.5'
-                        : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
-                });
-            } else {
-                splitEl.classList.toggle('hidden', currentMobileTab !== 'tasks' && currentMobileTab !== 'cal');
-                boardEl.classList.toggle('hidden', currentMobileTab !== 'board');
-                lessonsEl.classList.toggle('hidden', currentMobileTab !== 'lessons');
-
-                if (currentMobileTab === 'tasks') {
-                    tasksSec.classList.remove('hidden');
-                    calSec.classList.add('hidden');
-                    if (detailCard) detailCard.classList.add('hidden');
-                    if (todayTabBox) todayTabBox.classList.remove('hidden');
-                    if (listHeadingBox) listHeadingBox.classList.remove('hidden');
-                    if (listContainer) listContainer.classList.remove('hidden');
-                } else if (currentMobileTab === 'cal') {
-                    calSec.classList.remove('hidden');
-                    tasksSec.classList.remove('hidden');
-                    if (detailCard) detailCard.classList.remove('hidden');
-                    if (todayTabBox) todayTabBox.classList.add('hidden');
-                    if (listHeadingBox) listHeadingBox.classList.add('hidden');
-                    if (listContainer) listContainer.classList.add('hidden');
-                } else {
-                    tasksSec.classList.add('hidden');
-                    calSec.classList.add('hidden');
-                }
-
-                const mMap = {
-                    tasks: document.getElementById('m-nav-tasks'),
-                    cal: document.getElementById('m-nav-cal'),
-                    board: document.getElementById('m-nav-board'),
-                    lessons: document.getElementById('m-nav-lessons')
-                };
-                Object.entries(mMap).forEach(([k, btn]) => {
-                    btn.className = k === currentMobileTab
-                        ? 'flex flex-col items-center gap-0.5 px-3 py-1 text-indigo-600 font-bold text-[10px]'
-                        : 'flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500 font-medium text-[10px]';
-                });
+            if (dayMemoStatus) {
+                dayMemoStatus.textContent = dayMemos[selectedDateStr] ? '保存済み' : '';
             }
         }
 
@@ -3009,17 +2484,505 @@
             });
 
             const tbody = document.getElementById('base-timetable-tbody');
-            let rows = '';
+            let rowsHtml = '';
             for (let p = 1; p <= 7; p++) {
-                rows += `<tr><td class="p-2 border border-slate-200 font-bold text-center bg-slate-50">${p}限</td>`;
+                rowsHtml += `<tr><td class="p-2 border border-slate-200 font-bold text-center bg-slate-50">${p}限</td>`;
                 for (let d = 1; d <= 5; d++) {
-                    const val = baseTimetable[String(d)]?.[String(p)] || '';
-                    rows += `<td class="p-1 border border-slate-200"><input type="text" data-d="${d}" data-p="${p}" value="${escapeHtml(val)}" placeholder="例: 2-1 情報I" class="tt-cell-inp w-full px-2 py-1 rounded text-xs focus:outline-none focus:bg-amber-50"></td>`;
+                    const val = (baseTimetable[String(d)] && baseTimetable[String(d)][String(p)]) || '';
+                    rowsHtml += `
+                        <td class="p-1 border border-slate-200">
+                            <input type="text" data-d="${d}" data-p="${p}" value="${escapeHtml(val)}" placeholder="例: 2-1 情報I" class="tt-cell-inp w-full rounded-lg px-2 py-1 text-xs focus:outline-none focus:bg-amber-50">
+                        </td>
+                    `;
                 }
-                rows += `</tr>`;
+                rowsHtml += `</tr>`;
             }
-            tbody.innerHTML = rows;
+            tbody.innerHTML = rowsHtml;
+
             document.getElementById('timetable-modal').classList.remove('hidden');
+        });
+
+        // 領域別ボード描画（コンパクトカードデザイン）
+        function renderBoard() {
+            const grid = document.getElementById('project-board-grid');
+            if (!grid) return;
+            const showCompleted = document.getElementById('show-completed-toggle').checked;
+
+            grid.innerHTML = projects.map(pj => {
+                const style = COLOR_STYLES[pj.color] || COLOR_STYLES.blue;
+                const pjItems = items
+                    .filter(i => {
+                        if (i.projectId !== pj.id) return false;
+                        if (!showCompleted && i.completed) return false;
+                        if (i.subtle) return false;
+                        if (selectedCategoryFilter === 'mustAttend' && !i.mustAttend) return false;
+                        if (selectedCategoryFilter === 'attendance' && !i.attendance) return false;
+                        if (selectedCategoryFilter === 'student' && !i.studentShare) return false;
+                        return true;
+                    })
+                    .sort((a, b) => {
+                        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+                        return (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99');
+                    });
+
+                const cardsHtml = pjItems.length === 0
+                    ? `<div class="py-4 text-center text-[11px] text-slate-400">項目なし</div>`
+                    : pjItems.map(item => {
+                        const isOverdue = !item.completed && item.date && item.date < todayStr;
+                        const shortDate = item.date ? item.date.slice(5).replace('-', '/') : '';
+                        return `
+                            <div class="rounded-xl border ${item.mustAttend && !item.completed ? 'border-red-400 bg-red-50/40' : 'border-slate-200/90 bg-white'} px-2.5 py-1.5 shadow-2xs hover:shadow-xs transition ${item.completed ? 'opacity-55' : ''}">
+                                <div class="flex items-start gap-1.5">
+                                    <input type="checkbox" data-id="${item.id}" class="toggle-complete-cb mt-0.5 w-3.5 h-3.5 rounded text-indigo-600 cursor-pointer shrink-0" ${item.completed ? 'checked' : ''}>
+                                    <div data-id="${item.id}" class="edit-item-btn flex-1 min-w-0 cursor-pointer">
+                                        <div class="flex items-center justify-between gap-1">
+                                            <p class="text-[11px] font-bold text-slate-800 truncate ${item.completed ? 'line-through text-slate-400' : ''}">
+                                                <span class="mr-0.5">${item.type === 'event' ? '📅' : '✅'}</span>${escapeHtml(item.title)}
+                                            </p>
+                                            ${shortDate ? `<span class="text-[10px] font-mono font-bold shrink-0 ${isOverdue ? 'text-rose-600' : 'text-slate-400'}">${shortDate}</span>` : ''}
+                                        </div>
+                                        ${item.memo ? `<p class="text-[10px] text-slate-500 truncate mt-0.5">📝 ${escapeHtml(item.memo)}</p>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+
+                return `
+                    <div class="bg-slate-50/90 rounded-2xl border border-slate-200 overflow-hidden flex flex-col">
+                        <div class="px-3 py-2 border-b ${style.boardHeader} flex items-center justify-between">
+                            <span class="text-xs font-bold flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full ${style.dot}"></span>
+                                ${escapeHtml(pj.name)}
+                            </span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white/80 text-slate-700">${pjItems.length}</span>
+                        </div>
+                        <div class="p-2 space-y-1.5 max-h-[65vh] overflow-y-auto">
+                            ${cardsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            attachTaskCardListeners(grid);
+        }
+
+        // マイ時間割から担当クラス・科目を抽出
+        function getAllDetectedClasses() {
+            const set = new Set();
+            Object.values(baseTimetable).forEach(dayObj => {
+                Object.values(dayObj).forEach(subj => {
+                    if (subj && subj.trim() && subj !== '職員会議' && subj !== 'LHR' && !isEventSlotText(subj)) {
+                        set.add(subj.trim());
+                    }
+                });
+            });
+            return Array.from(set);
+        }
+
+        // 授業回数・日程の自動算出（通常時間割＋曜日振替＋個別授業変更＋冬期講座）
+        function computeLessonOccurrences(targetClassName, startStr, endStr) {
+            if (!targetClassName || !startStr || !endStr || startStr > endStr) return [];
+            const dates = expandDateRange(startStr, endStr);
+            const results = [];
+
+            dates.forEach(dStr => {
+                const parts = dStr.split('-').map(Number);
+                const dObj = new Date(parts[0], parts[1] - 1, parts[2]);
+                const holidayName = getJapaneseHolidayName(parts[0], parts[1], parts[2]);
+                const eff = getEffectiveScheduleForDate(dStr);
+
+                // 祝日は原則授業なし（ただし明示的に授業変更でその科目が設定されている場合は除く）
+                eff.schedule.forEach(slot => {
+                    if (holidayName && !slot.isChanged) return;
+                    if (slot.isEvent || slot.isUnrelated) return;
+                    if (slot.subject && slot.subject.trim() === targetClassName) {
+                        results.push({
+                            date: dStr,
+                            dow: DAY_NAMES[dObj.getDay()],
+                            slotKey: `p-${slot.period}`,
+                            periodLabel: `${slot.period}限`,
+                            timeRange: slot.start && slot.end ? `${slot.start}〜${slot.end}` : '',
+                            isExtra: false
+                        });
+                    }
+                });
+
+                // 冬期講座・補習枠の合算
+                eff.extraLessons.forEach(ex => {
+                    if (ex.className && ex.className.trim() === targetClassName) {
+                        results.push({
+                            date: dStr,
+                            dow: DAY_NAMES[dObj.getDay()],
+                            slotKey: `extra-${ex.id}`,
+                            periodLabel: `📚 ${ex.label || '冬期講座'}`,
+                            timeRange: ex.timeRange || '',
+                            isExtra: true
+                        });
+                    }
+                });
+            });
+
+            return results;
+        }
+
+        // 授業・進度計画ビュー描画（タグなしスッキリ1行表示）
+        function renderLessonsView() {
+            const tabsEl = document.getElementById('lesson-class-tabs');
+            const statsEl = document.getElementById('lesson-stats-bar');
+            const listEl = document.getElementById('lesson-schedule-list');
+            if (!tabsEl || !statsEl || !listEl) return;
+
+            const classes = getAllDetectedClasses();
+            if (classes.length === 0) {
+                tabsEl.innerHTML = `<span class="text-xs text-slate-400">「マイ時間割」から担当授業を登録してください</span>`;
+                statsEl.innerHTML = '';
+                listEl.innerHTML = `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">マイ時間割に担当科目がまだ登録されていません。</div>`;
+                return;
+            }
+
+            if (!selectedLessonClass || !classes.includes(selectedLessonClass)) {
+                selectedLessonClass = classes[0];
+            }
+
+            tabsEl.innerHTML = classes.map(cls => {
+                const active = cls === selectedLessonClass;
+                return `<button type="button" data-cls="${escapeHtml(cls)}" class="lesson-cls-tab px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${active ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${escapeHtml(cls)}</button>`;
+            }).join('');
+
+            tabsEl.querySelectorAll('.lesson-cls-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedLessonClass = btn.dataset.cls;
+                    renderLessonsView();
+                });
+            });
+
+            lessonStartDate = document.getElementById('lesson-start-date').value || lessonStartDate;
+            lessonEndDate = document.getElementById('lesson-end-date').value || lessonEndDate;
+            const occurrences = computeLessonOccurrences(selectedLessonClass, lessonStartDate, lessonEndDate);
+
+            const doneCount = occurrences.filter(occ => {
+                const key = `${selectedLessonClass}|${occ.date}|${occ.slotKey}`;
+                return Boolean(lessonPlans[key]?.done);
+            }).length;
+            const remainCount = Math.max(0, occurrences.length - doneCount);
+
+            statsEl.innerHTML = `
+                <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-2.5 text-center">
+                    <span class="text-[10px] font-bold text-indigo-700 block">期間内の総授業回数</span>
+                    <span class="text-base font-extrabold text-indigo-950">${occurrences.length}<span class="text-xs font-bold ml-0.5">回</span></span>
+                </div>
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 text-center">
+                    <span class="text-[10px] font-bold text-emerald-700 block">実施済み</span>
+                    <span class="text-base font-extrabold text-emerald-900">${doneCount}<span class="text-xs font-bold ml-0.5">回</span></span>
+                </div>
+                <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 text-center">
+                    <span class="text-[10px] font-bold text-amber-800 block">残り回数</span>
+                    <span class="text-base font-extrabold text-amber-950">${remainCount}<span class="text-xs font-bold ml-0.5">回</span></span>
+                </div>
+            `;
+
+            if (occurrences.length === 0) {
+                listEl.innerHTML = `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">指定期間内に「${escapeHtml(selectedLessonClass)}」の授業はありません。</div>`;
+                return;
+            }
+
+            listEl.innerHTML = occurrences.map((occ, idx) => {
+                const planKey = `${selectedLessonClass}|${occ.date}|${occ.slotKey}`;
+                const plan = lessonPlans[planKey] || { topic: '', done: false };
+                const shortDate = occ.date.slice(5).replace('-', '/');
+
+                return `
+                    <div class="bg-white rounded-xl border ${occ.isExtra ? 'border-amber-300 bg-amber-50/20' : 'border-slate-200'} px-3 py-2 flex flex-wrap sm:flex-nowrap items-center gap-2 text-xs shadow-2xs ${plan.done ? 'opacity-65' : ''}">
+                        <input type="checkbox" data-key="${escapeHtml(planKey)}" class="lesson-done-cb w-4 h-4 rounded text-emerald-600 cursor-pointer shrink-0" ${plan.done ? 'checked' : ''}>
+                        <span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 font-extrabold shrink-0 w-16 text-center">第${idx + 1}回</span>
+                        <span class="font-bold text-slate-700 shrink-0 w-24">${shortDate}(${occ.dow}) ${escapeHtml(occ.periodLabel)}</span>
+                        <span class="text-[11px] font-mono text-slate-400 shrink-0 w-24 hidden md:inline">${escapeHtml(occ.timeRange)}</span>
+                        <input type="text" data-key="${escapeHtml(planKey)}" value="${escapeHtml(plan.topic || '')}" placeholder="単元・学習内容を入力..." class="lesson-topic-inp flex-1 min-w-[160px] rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1 text-xs focus:outline-none focus:border-indigo-500 focus:bg-white ${plan.done ? 'line-through text-slate-400' : ''}">
+                    </div>
+                `;
+            }).join('');
+
+            listEl.querySelectorAll('.lesson-done-cb').forEach(cb => {
+                cb.addEventListener('change', () => {
+                    const key = cb.dataset.key;
+                    if (!lessonPlans[key]) lessonPlans[key] = { topic: '', done: false };
+                    lessonPlans[key].done = cb.checked;
+                    saveData();
+                    renderLessonsView();
+                });
+            });
+
+            listEl.querySelectorAll('.lesson-topic-inp').forEach(inp => {
+                inp.addEventListener('change', () => {
+                    const key = inp.dataset.key;
+                    if (!lessonPlans[key]) lessonPlans[key] = { topic: '', done: false };
+                    lessonPlans[key].topic = inp.value.trim();
+                    saveData();
+                });
+            });
+        }
+
+        // 画面表示モード切替（PC3ビュー ＆ スマホ4タブ）
+        function updateViewVisibility() {
+            const isDesktop = window.innerWidth >= 1024;
+            const splitEl = document.getElementById('split-view-container');
+            const tasksSec = document.getElementById('tasks-section');
+            const calSec = document.getElementById('calendar-section');
+            const boardEl = document.getElementById('board-view-container');
+            const lessonsEl = document.getElementById('lessons-view-container');
+
+            const pcBtns = {
+                split: document.getElementById('view-split-btn'),
+                board: document.getElementById('view-board-btn'),
+                lessons: document.getElementById('view-lessons-btn')
+            };
+            Object.entries(pcBtns).forEach(([k, btn]) => {
+                if (!btn) return;
+                btn.className = currentPcView === k
+                    ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition flex items-center gap-1.5'
+                    : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+            });
+
+            const mBtns = {
+                tasks: document.getElementById('m-nav-tasks'),
+                cal: document.getElementById('m-nav-cal'),
+                board: document.getElementById('m-nav-board'),
+                lessons: document.getElementById('m-nav-lessons')
+            };
+            Object.entries(mBtns).forEach(([k, btn]) => {
+                if (!btn) return;
+                btn.className = currentMobileTab === k
+                    ? 'flex flex-col items-center gap-0.5 px-3 py-1 text-indigo-600 font-bold text-[10px]'
+                    : 'flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500 font-medium text-[10px]';
+            });
+
+            if (isDesktop) {
+                tasksSec.classList.remove('hidden');
+                calSec.classList.remove('hidden');
+                splitEl.classList.toggle('hidden', currentPcView !== 'split');
+                boardEl.classList.toggle('hidden', currentPcView !== 'board');
+                lessonsEl.classList.toggle('hidden', currentPcView !== 'lessons');
+            } else {
+                if (currentMobileTab === 'tasks' || currentMobileTab === 'cal') {
+                    splitEl.classList.remove('hidden');
+                    boardEl.classList.add('hidden');
+                    lessonsEl.classList.add('hidden');
+                    tasksSec.classList.toggle('hidden', currentMobileTab !== 'tasks');
+                    calSec.classList.toggle('hidden', currentMobileTab !== 'cal');
+                } else {
+                    splitEl.classList.add('hidden');
+                    boardEl.classList.toggle('hidden', currentMobileTab !== 'board');
+                    lessonsEl.classList.toggle('hidden', currentMobileTab !== 'lessons');
+                }
+            }
+        }
+
+        // 編集モーダル制御
+        function openEditModal(itemId) {
+            const target = items.find(i => i.id === itemId);
+            if (!target) return;
+            document.getElementById('edit-id').value = target.id;
+            document.getElementById('edit-type').value = target.type || 'task';
+            document.getElementById('edit-title').value = target.title || '';
+            document.getElementById('edit-date').value = target.date || '';
+            document.getElementById('edit-time').value = target.time || '';
+            document.getElementById('edit-project').value = target.projectId || (projects[0]?.id || 'work');
+            document.getElementById('edit-must-attend').checked = Boolean(target.mustAttend);
+            document.getElementById('edit-attendance').checked = Boolean(target.attendance);
+            document.getElementById('edit-student-share').checked = Boolean(target.studentShare);
+            document.getElementById('edit-subtle').checked = Boolean(target.subtle);
+            document.getElementById('edit-urgent').checked = Boolean(target.urgent);
+            document.getElementById('edit-important').checked = Boolean(target.important);
+            document.getElementById('edit-memo').value = target.memo || '';
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        document.getElementById('edit-task-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const target = items.find(i => i.id === id);
+            if (!target) return;
+            target.type = document.getElementById('edit-type').value;
+            target.title = document.getElementById('edit-title').value.trim();
+            target.date = document.getElementById('edit-date').value;
+            target.time = document.getElementById('edit-time').value;
+            target.projectId = document.getElementById('edit-project').value;
+            target.mustAttend = document.getElementById('edit-must-attend').checked;
+            target.attendance = document.getElementById('edit-attendance').checked;
+            target.studentShare = document.getElementById('edit-student-share').checked;
+            target.subtle = document.getElementById('edit-subtle').checked;
+            target.urgent = document.getElementById('edit-urgent').checked;
+            target.important = document.getElementById('edit-important').checked;
+            target.memo = document.getElementById('edit-memo').value.trim();
+
+            saveData();
+            renderAll();
+            document.getElementById('edit-modal').classList.add('hidden');
+            showToast('変更を保存しました', 'success');
+        });
+
+        document.getElementById('close-edit-modal-btn').addEventListener('click', () => document.getElementById('edit-modal').classList.add('hidden'));
+        document.getElementById('cancel-edit-modal-btn').addEventListener('click', () => document.getElementById('edit-modal').classList.add('hidden'));
+
+        // クイック追加モーダル（ヘッダー「予定・仕事追加」＆選択日「この日に追加」）
+        function openQuickDateAddModal(targetDate, defaultType = 'event') {
+            const dStr = targetDate || selectedDateStr || todayStr;
+            document.getElementById('quick-date-add-title').innerHTML = `<i class="fa-solid fa-calendar-plus text-indigo-600"></i> ${dStr} に予定・仕事を追加`;
+            document.getElementById('qd-type').value = defaultType;
+            document.getElementById('qd-title').value = '';
+            document.getElementById('qd-date').value = dStr;
+            document.getElementById('qd-end-date').value = '';
+            document.getElementById('qd-time').value = '';
+            document.getElementById('qd-must-attend').checked = false;
+            document.getElementById('qd-attendance').checked = false;
+            document.getElementById('qd-student-share').checked = false;
+            document.getElementById('qd-subtle').checked = false;
+            document.getElementById('qd-urgent').checked = false;
+            document.getElementById('qd-important').checked = false;
+            document.getElementById('qd-memo').value = '';
+            document.getElementById('quick-date-add-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('qd-title').focus(), 50);
+        }
+
+        document.getElementById('open-header-quick-add-btn').addEventListener('click', () => openQuickDateAddModal(selectedDateStr, 'task'));
+        document.getElementById('open-quick-date-add-btn').addEventListener('click', () => openQuickDateAddModal(selectedDateStr, 'event'));
+        document.getElementById('close-quick-date-add-btn').addEventListener('click', () => document.getElementById('quick-date-add-modal').classList.add('hidden'));
+        document.getElementById('cancel-quick-date-add-btn').addEventListener('click', () => document.getElementById('quick-date-add-modal').classList.add('hidden'));
+
+        document.getElementById('quick-date-add-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = document.getElementById('qd-title').value.trim();
+            const startD = document.getElementById('qd-date').value;
+            const endD = document.getElementById('qd-end-date').value;
+            if (!title) return;
+
+            const dates = expandDateRange(startD, endD);
+            dates.forEach((d, idx) => {
+                items.unshift({
+                    id: 'item-' + Date.now() + '-' + idx,
+                    type: document.getElementById('qd-type').value,
+                    title,
+                    date: d,
+                    time: document.getElementById('qd-time').value,
+                    projectId: document.getElementById('qd-project').value,
+                    mustAttend: document.getElementById('qd-must-attend').checked,
+                    attendance: document.getElementById('qd-attendance').checked,
+                    studentShare: document.getElementById('qd-student-share').checked,
+                    subtle: document.getElementById('qd-subtle').checked,
+                    urgent: document.getElementById('qd-urgent').checked,
+                    important: document.getElementById('qd-important').checked,
+                    completed: false,
+                    memo: document.getElementById('qd-memo').value.trim()
+                });
+            });
+
+            document.getElementById('quick-date-add-modal').classList.add('hidden');
+            saveData();
+            renderAll();
+            showToast(dates.length > 1 ? `${dates.length}日分の予定・仕事を追加しました` : '追加しました', 'success');
+        });
+
+        // スマホ用クイック入力バー制御
+        const mobileFlags = { mustAttend: false, attendance: false, studentShare: false, subtle: false, urgent: false, important: false };
+        const mobileFlagBtns = [
+            { id: 'm-must-attend-btn', key: 'mustAttend', activeClass: 'bg-red-600 text-white border-red-600' },
+            { id: 'm-attendance-btn', key: 'attendance', activeClass: 'bg-sky-600 text-white border-sky-600' },
+            { id: 'm-student-share-btn', key: 'studentShare', activeClass: 'bg-rose-600 text-white border-rose-600' },
+            { id: 'm-subtle-btn', key: 'subtle', activeClass: 'bg-slate-600 text-white border-slate-600' },
+            { id: 'm-urgent-btn', key: 'urgent', activeClass: 'bg-rose-500 text-white border-rose-500' },
+            { id: 'm-important-btn', key: 'important', activeClass: 'bg-amber-500 text-white border-amber-500' }
+        ];
+        mobileFlagBtns.forEach(cfg => {
+            const btn = document.getElementById(cfg.id);
+            if (!btn) return;
+            btn.addEventListener('click', () => {
+                mobileFlags[cfg.key] = !mobileFlags[cfg.key];
+                btn.className = mobileFlags[cfg.key]
+                    ? `px-2 py-1 rounded-lg border font-bold whitespace-nowrap ${cfg.activeClass}`
+                    : 'px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 font-bold whitespace-nowrap';
+            });
+        });
+
+        document.getElementById('mobile-quick-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = document.getElementById('m-title').value.trim();
+            if (!title) return;
+            const startD = document.getElementById('m-date').value || todayStr;
+            const endD = document.getElementById('m-end-date').value;
+            const dates = expandDateRange(startD, endD);
+
+            dates.forEach((d, idx) => {
+                items.unshift({
+                    id: 'm-' + Date.now() + '-' + idx,
+                    type: document.getElementById('m-type').value,
+                    title,
+                    date: d,
+                    time: document.getElementById('m-time').value,
+                    projectId: document.getElementById('m-project').value,
+                    mustAttend: mobileFlags.mustAttend,
+                    attendance: mobileFlags.attendance,
+                    studentShare: mobileFlags.studentShare,
+                    subtle: mobileFlags.subtle,
+                    urgent: mobileFlags.urgent,
+                    important: mobileFlags.important,
+                    completed: false,
+                    memo: document.getElementById('m-memo').value.trim()
+                });
+            });
+
+            document.getElementById('m-title').value = '';
+            document.getElementById('m-end-date').value = '';
+            document.getElementById('m-memo').value = '';
+            saveData();
+            renderAll();
+            showToast('追加しました', 'success');
+        });
+
+        // 今日やるべき仕事 ⇔ すべてのやるべき仕事 タブ切替
+        document.getElementById('tab-today-tasks-btn').addEventListener('click', () => {
+            taskScopeMode = 'today';
+            renderAll();
+        });
+        document.getElementById('tab-all-tasks-btn').addEventListener('click', () => {
+            taskScopeMode = 'all';
+            renderAll();
+        });
+
+        // 全体再描画関数
+        function renderAll() {
+            const fiscalLabel = document.getElementById('current-fiscal-label');
+            if (fiscalLabel) fiscalLabel.textContent = `${fiscalYear}年度`;
+            renderFilters();
+            renderSummary();
+            renderPcTodayFocus();
+            renderList();
+            renderCalendar();
+            renderSelectedDatePanel();
+            renderBoard();
+            renderLessonsView();
+        }
+
+        document.getElementById('show-completed-toggle').addEventListener('change', renderAll);
+        document.getElementById('show-subtle-toggle').addEventListener('change', renderAll);
+        document.getElementById('show-events-toggle').addEventListener('change', renderAll);
+
+        let dayMemoSaveTimer = null;
+        document.getElementById('selected-day-memo-input')?.addEventListener('input', (e) => {
+            const val = e.target.value;
+            const statusEl = document.getElementById('selected-day-memo-status');
+            if (statusEl) statusEl.textContent = '入力中...';
+            clearTimeout(dayMemoSaveTimer);
+            dayMemoSaveTimer = setTimeout(() => {
+                if (val.trim()) {
+                    dayMemos[selectedDateStr] = val;
+                } else {
+                    delete dayMemos[selectedDateStr];
+                }
+                saveData();
+                renderCalendar();
+                if (statusEl) statusEl.textContent = val.trim() ? '✓ 保存しました' : '';
+            }, 350);
         });
 
         document.getElementById('clear-term-dates-btn').addEventListener('click', () => {
@@ -3909,6 +3872,7 @@ ${rawText}`;
                 baseTimetable = JSON.parse(JSON.stringify(existingArchive.baseTimetable || DEFAULT_TIMETABLE));
                 termSchedules = JSON.parse(JSON.stringify(existingArchive.termSchedules || { term1Start: '', term1End: '', term2Start: '', term2End: '', term3Start: '', term3End: '' }));
                 dayOverrides = JSON.parse(JSON.stringify(existingArchive.dayOverrides || {}));
+                dayMemos = JSON.parse(JSON.stringify(existingArchive.dayMemos || {}));
                 lessonPlans = JSON.parse(JSON.stringify(existingArchive.lessonPlans || {}));
                 selectedLessonClass = '';
             } else {
@@ -3921,6 +3885,7 @@ ${rawText}`;
                     : [];
                 termSchedules = { term1Start: '', term1End: '', term2Start: '', term2End: '', term3Start: '', term3End: '' };
                 dayOverrides = {};
+                dayMemos = {};
                 lessonPlans = {};
                 baseTimetable = options.copyTimetable
                     ? prevTimetable
