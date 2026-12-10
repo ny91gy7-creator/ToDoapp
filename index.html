@@ -1878,6 +1878,19 @@
             return { hasTermConfig: true, isHoliday: true, label: '長期休業中（授業なし）' };
         }
 
+        function getTermCeremonyBadge(dateStr) {
+            if (dateStr === termSchedules.term1Start || dateStr === termSchedules.term2Start || dateStr === termSchedules.term3Start) {
+                return '始業式';
+            }
+            if (dateStr === termSchedules.term1End || dateStr === termSchedules.term2End) {
+                return '終業式';
+            }
+            if (dateStr === termSchedules.term3End) {
+                return '修了式';
+            }
+            return '';
+        }
+
         function isEventSlotText(subj) {
             if (!subj) return false;
             return subj.startsWith('【イベント】') || subj.startsWith('【関係外】') || subj.startsWith('【なし】') || subj.startsWith('【休講】') || subj.includes('練習') || subj.includes('体育祭') || subj.includes('文化祭') || subj.includes('球技大会') || subj.includes('行事') || subj.includes('式典') || subj.includes('集会');
@@ -2158,6 +2171,7 @@
                 const isToday = dateStr === todayStr;
                 const isSelected = dateStr === selectedDateStr;
                 const holidayName = getJapaneseHolidayName(year, month + 1, day);
+                const ceremonyLabel = getTermCeremonyBadge(dateStr);
                 const eff = getEffectiveScheduleForDate(dateStr);
 
                 const dayItems = items
@@ -2209,14 +2223,11 @@
                             <div class="flex items-center gap-0.5 min-w-0">
                                 <span class="text-[11px] font-bold w-4 h-4 sm:w-5 sm:h-5 shrink-0 flex items-center justify-center rounded-full ${isToday ? 'bg-indigo-600 text-white' : (dateObj.getDay() === 0 || holidayName) ? 'text-rose-500' : dateObj.getDay() === 6 ? 'text-indigo-500' : 'text-slate-700'}">${day}</span>
                                 ${holidayName ? `<span class="text-[8px] font-bold text-rose-500 truncate leading-none" title="${holidayName}">${holidayName}</span>` : ''}
+                                ${!holidayName && ceremonyLabel ? `<span class="text-[8px] font-bold text-emerald-700 truncate leading-none" title="${ceremonyLabel}">${ceremonyLabel}</span>` : ''}
                             </div>
                             <div class="flex items-center gap-0.5 shrink-0">
                                 ${hasMustAttend ? `<span class="w-1.5 h-1.5 rounded-full bg-red-500 mr-0.5" title="絶対参加の約束あり"></span>` : ''}
                                 ${hasWeekendAttendance && !hasMustAttend ? `<span class="text-[8px] font-bold px-1 rounded bg-orange-500 text-white">出勤</span>` : ''}
-                                ${(eff.termStatus.isHoliday && dateObj.getDay() >= 1 && dateObj.getDay() <= 5 && !holidayName)
-                                    ? `<span class="text-[8px] font-bold px-1 rounded bg-sky-100 text-sky-700">休業</span>`
-                                    : ''
-                                }
                             </div>
                         </div>
                         <div class="w-full space-y-0.5 mt-0.5 overflow-hidden">
