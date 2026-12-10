@@ -713,6 +713,9 @@
                     <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-red-300 bg-red-50/80 text-xs font-bold text-red-800 cursor-pointer">
                         <input type="checkbox" id="edit-must-attend" class="rounded text-red-600"> 🚨 絶対参加（時間固定）
                     </label>
+                    <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 text-xs font-bold text-indigo-800 cursor-pointer">
+                        <input type="checkbox" id="edit-show-on-board" class="rounded text-indigo-600"> 📌 ボード表示（自分の動き）
+                    </label>
                     <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50/70 text-xs font-bold text-sky-800 cursor-pointer">
                         <input type="checkbox" id="edit-attendance" class="rounded text-sky-600"> 🧑‍💼 出勤・対応あり
                     </label>
@@ -929,6 +932,9 @@
                 <div class="flex flex-wrap gap-2 pt-0.5">
                     <label class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-red-300 bg-red-50/80 text-xs font-bold text-red-800 cursor-pointer">
                         <input type="checkbox" id="qd-must-attend" class="rounded text-red-600"> 🚨 絶対参加
+                    </label>
+                    <label class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 text-xs font-bold text-indigo-800 cursor-pointer">
+                        <input type="checkbox" id="qd-show-on-board" class="rounded text-indigo-600"> 📌 ボード表示
                     </label>
                     <label class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50/70 text-xs font-bold text-sky-800 cursor-pointer">
                         <input type="checkbox" id="qd-attendance" class="rounded text-sky-600"> 🧑‍💼 出勤・対応
@@ -1321,6 +1327,7 @@
                 time: '16:00',
                 projectId: 'work',
                 mustAttend: false,
+                showOnBoard: false,
                 attendance: false,
                 studentShare: true,
                 urgent: true,
@@ -1337,6 +1344,7 @@
                 time: '15:30',
                 projectId: 'work',
                 mustAttend: true,
+                showOnBoard: true,
                 attendance: true,
                 studentShare: false,
                 urgent: false,
@@ -2841,6 +2849,7 @@ ${rawText}`;
                             time: r.time || '',
                             projectId: validPj,
                             mustAttend: Boolean(r.mustAttend) || r.title.includes('訪問') || r.title.includes('面談'),
+                            showOnBoard: Boolean(r.mustAttend) || r.title.includes('訪問') || r.title.includes('面談'),
                             attendance: Boolean(r.attendance) || Boolean(r.mustAttend),
                             studentShare: Boolean(r.studentShare),
                             subtle: false,
@@ -2932,6 +2941,7 @@ ${rawText}`;
                         time: timeStr,
                         projectId,
                         mustAttend,
+                        showOnBoard: mustAttend,
                         attendance: mustAttend || line.includes('会議') || line.includes('出勤'),
                         studentShare,
                         subtle: false,
@@ -3467,17 +3477,7 @@ ${rawText}`;
             document.getElementById('handover-modal').classList.remove('hidden');
         });
 
-        document.getElementById('execute-fiscal-switch-btn').addEventListener('click', () => {
-            const newYear = Number(document.getElementById('next-fiscal-year-select').value);
-            const copyUndone = document.getElementById('fiscal-copy-undone').checked;
-            const copyTimetable = document.getElementById('fiscal-copy-timetable').checked;
-
-            switchToFiscalYear(newYear, { copyUndone, copyTimetable });
-            document.getElementById('fiscal-modal').classList.add('hidden');
-            showToast(`${newYear}年度へ切り替えました（前年度のデータも保存されています）`, 'success');
-        });
-
-        // 領域別ボード描画（コンパクトカード構成）
+        // 領域別ボード描画（仕事＋「📌 ボード表示」チェック付きの予定のみ表示）
         function renderBoard() {
             const grid = document.getElementById('project-board-grid');
             if (!grid) return;
@@ -3486,7 +3486,17 @@ ${rawText}`;
             grid.innerHTML = projects.map(pj => {
                 const style = COLOR_STYLES[pj.color] || COLOR_STYLES.blue;
                 const pjItems = items
-                    .filter(i => i.projectId === pj.id && !i.subtle && (showCompleted || !i.completed))
+                    .filter(i => {
+                        if (i.projectId !== pj.id || i.subtle) return false;
+                        if (!showCompleted && i.completed) return false;
+                        if (i.type === 'event') {
+                            const isBoardEvent = typeof i.showOnBoard === 'boolean'
+                                ? i.showOnBoard
+                                : Boolean(i.mustAttend || i.attendance);
+                            if (!isBoardEvent) return false;
+                        }
+                        return true;
+                    })
                     .sort((a, b) => {
                         if (a.completed !== b.completed) return a.completed ? 1 : -1;
                         return (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99');
@@ -3729,6 +3739,9 @@ ${rawText}`;
             document.getElementById('edit-time').value = target.time || '';
             document.getElementById('edit-project').value = target.projectId || projects[0]?.id || 'work';
             document.getElementById('edit-must-attend').checked = Boolean(target.mustAttend);
+            document.getElementById('edit-show-on-board').checked = typeof target.showOnBoard === 'boolean'
+                ? target.showOnBoard
+                : Boolean(target.mustAttend || target.attendance);
             document.getElementById('edit-attendance').checked = Boolean(target.attendance);
             document.getElementById('edit-student-share').checked = Boolean(target.studentShare);
             document.getElementById('edit-subtle').checked = Boolean(target.subtle);
@@ -3749,6 +3762,7 @@ ${rawText}`;
                 target.time = document.getElementById('edit-time').value;
                 target.projectId = document.getElementById('edit-project').value;
                 target.mustAttend = document.getElementById('edit-must-attend').checked;
+                target.showOnBoard = document.getElementById('edit-show-on-board').checked;
                 target.attendance = document.getElementById('edit-attendance').checked;
                 target.studentShare = document.getElementById('edit-student-share').checked;
                 target.subtle = document.getElementById('edit-subtle').checked;
@@ -3775,6 +3789,7 @@ ${rawText}`;
             document.getElementById('qd-time').value = '';
             document.getElementById('qd-project').value = projects[0]?.id || 'work';
             document.getElementById('qd-must-attend').checked = false;
+            document.getElementById('qd-show-on-board').checked = false;
             document.getElementById('qd-attendance').checked = false;
             document.getElementById('qd-student-share').checked = false;
             document.getElementById('qd-subtle').checked = false;
@@ -3807,6 +3822,7 @@ ${rawText}`;
                     time: document.getElementById('qd-time').value,
                     projectId: document.getElementById('qd-project').value,
                     mustAttend: document.getElementById('qd-must-attend').checked,
+                    showOnBoard: document.getElementById('qd-show-on-board').checked,
                     attendance: document.getElementById('qd-attendance').checked,
                     studentShare: document.getElementById('qd-student-share').checked,
                     subtle: document.getElementById('qd-subtle').checked,
