@@ -588,6 +588,12 @@
                     ☁️ クラウドへ送信
                 </button>
             </div>
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+                <button type="button" id="scan-cloud-recovery-btn" class="w-full px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold">
+                    🔍 クラウド内の既存データ・ルームを自動検索して救出
+                </button>
+                <div id="cloud-recovery-results" class="space-y-1.5 max-h-40 overflow-y-auto text-xs"></div>
+            </div>
         </div>
     </div>
 
@@ -598,7 +604,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, getDocs, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ==========================================
         // 1. Firebase 初期化（ご指定の実プロジェクト設定）
@@ -618,8 +624,10 @@
         let unsubscribeRoom = null;
         let isRemoteApplying = false;
         let hasInitialCloudSynced = false;
+        let activeCloudCollectionPath = ['sharedWorkspaces'];
         let syncRoomId = localStorage.getItem('smart_teacher_room_id')
             || localStorage.getItem('smart_school_sync_room')
+            || localStorage.getItem('teacher_sync_room_id')
             || 'default-teacher-room';
 
         try {
@@ -676,45 +684,49 @@
         };
 
         const colorOptions = [
-            { val: 'blue', label: 'ブルー' }, { val: 'emerald', label: 'エメラルド' },
-            { val: 'amber', label: 'アンバー' }, { val: 'purple', label: 'パープル' },
-            { val: 'rose', label: 'ローズ' }, { val: 'sky', label: 'スカイ' },
-            { val: 'indigo', label: 'インディゴ' }, { val: 'teal', label: 'ティール' },
-            { val: 'orange', label: 'オレンジ' }, { val: 'pink', label: 'ピンク' },
-            { val: 'lime', label: 'ライム' }, { val: 'slate', label: 'スレート' }
+            { val: 'blue', label: '青' },
+            { val: 'emerald', label: '緑' },
+            { val: 'amber', label: '黄' },
+            { val: 'purple', label: '紫' },
+            { val: 'rose', label: '赤' },
+            { val: 'sky', label: '水色' },
+            { val: 'indigo', label: '紺' },
+            { val: 'teal', label: '青緑' },
+            { val: 'orange', label: '橙' },
+            { val: 'pink', label: '桃' },
+            { val: 'lime', label: '黄緑' },
+            { val: 'slate', label: '灰' }
         ];
 
         const DEFAULT_PROJECTS = [
             { id: 'work', name: '仕事全般', icon: '🔵', color: 'blue', subProjects: [] },
             { id: 'class', name: '授業', icon: '🟢', color: 'emerald', subProjects: [] },
-            { id: 'club', name: '部活', icon: '🟠', color: 'amber', subProjects: [] },
+            { id: 'club', name: '部活', icon: '🟡', color: 'amber', subProjects: [] },
             { id: 'company', name: '株式会社', icon: '🟣', color: 'purple', subProjects: [] },
-            { id: 'private', name: 'プライベート', icon: '🌸', color: 'rose', subProjects: [] }
+            { id: 'other', name: 'その他', icon: '🔴', color: 'rose', subProjects: [] }
         ];
 
         function toDateStr(d) {
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${day}`;
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
 
         const todayObj = new Date();
         const todayStr = toDateStr(todayObj);
+        let selectedDateStr = todayStr;
         let currentCalYear = todayObj.getFullYear();
         let currentCalMonth = todayObj.getMonth();
-        let selectedDateStr = todayStr;
         let currentView = 'main';
-        let listScope = 'upcoming'; // 'upcoming' | 'all'
+        let listScope = 'upcoming';
         let selectedLessonSubject = '';
 
-        // 旧キー・新キーの両方から安全に読み込むヘルパー（既存データ保護）
-        function loadFirstAvailableJson(keys, fallbackValue) {
+        // 旧キー・新キー・全localStorageから安全に読み込むヘルパー（既存データ完全救出）
+        function loadFirstAvailableJson(keys, fallbackValue, validatorFn = null) {
             for (const k of keys) {
                 const raw = localStorage.getItem(k);
                 if (raw && raw !== 'null' && raw !== 'undefined') {
                     try {
                         const parsed = JSON.parse(raw);
+                        if (validatorFn && !validatorFn(parsed)) continue;
                         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
                         if (!Array.isArray(parsed) && parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) return parsed;
                     } catch (_) {}
@@ -723,18 +735,52 @@
             return fallbackValue;
         }
 
+        function scanLocalStorageForLegacyData() {
+            let foundTasks = [];
+            let foundProjects = null;
+            let foundNotes = {};
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (!k) continue;
+                const raw = localStorage.getItem(k);
+                if (!raw || raw.length < 5) continue;
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0 && parsed[0] && typeof parsed[0] === 'object') {
+                        if ('title' in parsed[0] && ('date' in parsed[0] || 'type' in parsed[0] || 'projectId' in parsed[0])) {
+                            if (parsed.length > foundTasks.length) foundTasks = parsed;
+                        }
+                        if ('name' in parsed[0] && 'color' in parsed[0] && !('title' in parsed[0])) {
+                            if (!foundProjects || parsed.length >= foundProjects.length) foundProjects = parsed;
+                        }
+                    } else if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                        const sampleKey = Object.keys(parsed).find(dk => /^\d{4}-\d{2}-\d{2}$/.test(dk));
+                        if (sampleKey && Object.keys(parsed).length > Object.keys(foundNotes).length) {
+                            foundNotes = parsed;
+                        }
+                    }
+                } catch (_) {}
+            }
+            return { foundTasks, foundProjects, foundNotes };
+        }
+
+        const scannedLegacy = scanLocalStorageForLegacyData();
+
         // 永続データ読み込み（既存の localStorage データを優先復元）
         let projects = loadFirstAvailableJson(
-            ['smart_teacher_projects_v1', 'smart_school_projects'],
-            JSON.parse(JSON.stringify(DEFAULT_PROJECTS))
+            ['smart_teacher_projects_v1', 'smart_school_projects', 'teacher_projects'],
+            scannedLegacy.foundProjects || JSON.parse(JSON.stringify(DEFAULT_PROJECTS)),
+            (arr) => Array.isArray(arr) && arr.length > 0 && arr[0]?.name
         );
         let items = loadFirstAvailableJson(
-            ['smart_teacher_tasks_v1', 'smart_school_items'],
-            []
+            ['smart_teacher_tasks_v1', 'smart_school_items', 'teacher_tasks'],
+            scannedLegacy.foundTasks || [],
+            (arr) => Array.isArray(arr)
         );
         let dayNotes = loadFirstAvailableJson(
-            ['smart_teacher_day_notes_v1', 'smart_school_day_notes'],
-            {}
+            ['smart_teacher_day_notes_v1', 'smart_teacher_day_memos_v1', 'smart_school_day_notes'],
+            scannedLegacy.foundNotes || {},
+            (obj) => obj && typeof obj === 'object' && !Array.isArray(obj)
         );
         let timetable = loadFirstAvailableJson(
             ['smart_teacher_timetable_v1', 'smart_school_timetable'],
@@ -870,18 +916,22 @@
             // 初回クラウド同期完了前に空データでクラウドを上書きしない安全ガード
             if (!isRemoteApplying && hasInitialCloudSynced && db && auth?.currentUser && syncRoomId) {
                 try {
-                    const roomRef = doc(db, 'sharedWorkspaces', syncRoomId);
+                    const roomRef = doc(db, ...activeCloudCollectionPath, syncRoomId);
                     await setDoc(roomRef, {
                         projects,
                         items,
+                        tasks: items,
                         dayNotes,
+                        dayMemos: dayNotes,
                         timetable,
                         termDates,
                         lessonPlans,
                         scheduleOverrides,
                         projectsJson: JSON.stringify(projects),
                         itemsJson: JSON.stringify(items),
+                        tasksJson: JSON.stringify(items),
                         dayNotesJson: JSON.stringify(dayNotes),
+                        dayMemosJson: JSON.stringify(dayNotes),
                         timetableJson: JSON.stringify(timetable),
                         termDatesJson: JSON.stringify(termDates),
                         lessonPlansJson: JSON.stringify(lessonPlans),
@@ -894,33 +944,47 @@
             }
         }
 
-        function parseCloudField(objField, jsonField, fallback) {
-            if (objField !== undefined && objField !== null) return objField;
-            if (typeof jsonField === 'string' && jsonField.length > 0) {
-                try { return JSON.parse(jsonField); } catch (_) {}
+        function parseCloudField(candidates, fallback) {
+            for (const val of candidates) {
+                if (val === undefined || val === null) continue;
+                if (typeof val === 'string') {
+                    if (val.trim().length === 0) continue;
+                    try {
+                        const parsed = JSON.parse(val);
+                        if (parsed !== null && parsed !== undefined) return parsed;
+                    } catch (_) {}
+                } else if (typeof val === 'object') {
+                    return val;
+                }
             }
             return fallback;
+        }
+
+        function extractItemsCountFromDocData(data) {
+            if (!data) return 0;
+            const arr = parseCloudField([data.items, data.tasks, data.itemsJson, data.tasksJson], []);
+            return Array.isArray(arr) ? arr.length : 0;
         }
 
         function applyCloudPayload(data) {
             if (!data) return;
             isRemoteApplying = true;
             try {
-                const nextProjects = parseCloudField(data.projects, data.projectsJson, null);
-                const nextItems = parseCloudField(data.items, data.itemsJson, null);
-                const nextDayNotes = parseCloudField(data.dayNotes, data.dayNotesJson, null);
-                const nextTimetable = parseCloudField(data.timetable, data.timetableJson, null);
-                const nextTermDates = parseCloudField(data.termDates, data.termDatesJson, null);
-                const nextLessonPlans = parseCloudField(data.lessonPlans, data.lessonPlansJson, null);
-                const nextOverrides = parseCloudField(data.overrides, data.overridesJson, null);
+                const nextProjects = parseCloudField([data.projects, data.projectsJson], null);
+                const nextItems = parseCloudField([data.items, data.tasks, data.itemsJson, data.tasksJson], null);
+                const nextDayNotes = parseCloudField([data.dayNotes, data.dayMemos, data.dayNotesJson, data.dayMemosJson], null);
+                const nextTimetable = parseCloudField([data.timetable, data.timetableJson], null);
+                const nextTermDates = parseCloudField([data.termDates, data.termDatesJson], null);
+                const nextLessonPlans = parseCloudField([data.lessonPlans, data.lessonPlansJson], null);
+                const nextOverrides = parseCloudField([data.scheduleOverrides, data.overrides, data.overridesJson], null);
 
                 if (Array.isArray(nextProjects) && nextProjects.length > 0) projects = nextProjects;
-                if (Array.isArray(nextItems)) items = nextItems;
-                if (nextDayNotes && typeof nextDayNotes === 'object') dayNotes = nextDayNotes;
-                if (nextTimetable && typeof nextTimetable === 'object') timetable = nextTimetable;
-                if (nextTermDates && typeof nextTermDates === 'object') termDates = nextTermDates;
-                if (nextLessonPlans && typeof nextLessonPlans === 'object') lessonPlans = nextLessonPlans;
-                if (nextOverrides && typeof nextOverrides === 'object') scheduleOverrides = nextOverrides;
+                if (Array.isArray(nextItems) && (nextItems.length > 0 || items.length === 0)) items = nextItems;
+                if (nextDayNotes && typeof nextDayNotes === 'object' && Object.keys(nextDayNotes).length > 0) dayNotes = nextDayNotes;
+                if (nextTimetable && typeof nextTimetable === 'object' && Object.keys(nextTimetable).length > 0) timetable = nextTimetable;
+                if (nextTermDates && typeof nextTermDates === 'object' && Object.values(nextTermDates).some(Boolean)) termDates = nextTermDates;
+                if (nextLessonPlans && typeof nextLessonPlans === 'object' && Object.keys(nextLessonPlans).length > 0) lessonPlans = nextLessonPlans;
+                if (nextOverrides && typeof nextOverrides === 'object' && Object.keys(nextOverrides).length > 0) scheduleOverrides = nextOverrides;
 
                 normalizeProjectsAndItems();
                 persistToLocalStorage();
@@ -930,7 +994,35 @@
             }
         }
 
-        async function initCloudSync(roomIdToConnect) {
+        const CANDIDATE_COLLECTION_PATHS = [
+            ['sharedWorkspaces'],
+            ['rooms'],
+            ['artifacts', 'teacher-planner', 'public', 'data', 'rooms'],
+            ['artifacts', 'default-app-id', 'public', 'data', 'rooms'],
+            ['artifacts', 'default-app-id', 'public', 'data', 'sharedWorkspaces']
+        ];
+
+        async function detectBestCloudPath(roomId) {
+            let bestPath = ['sharedWorkspaces'];
+            let bestScore = -1;
+            for (const pathArr of CANDIDATE_COLLECTION_PATHS) {
+                try {
+                    const snap = await getDoc(doc(db, ...pathArr, roomId));
+                    if (snap.exists()) {
+                        const d = snap.data();
+                        const count = extractItemsCountFromDocData(d);
+                        const score = count * 1000 + (d.updatedAt ? 1 : 0);
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestPath = pathArr;
+                        }
+                    }
+                } catch (_) {}
+            }
+            return bestPath;
+        }
+
+        async function initCloudSync(roomIdToConnect, forcedPath = null) {
             if (!db || !auth) return;
             syncRoomId = roomIdToConnect.trim() || 'default-teacher-room';
             localStorage.setItem('smart_teacher_room_id', syncRoomId);
@@ -942,12 +1034,15 @@
                     await signInAnonymously(auth);
                 }
                 if (unsubscribeRoom) unsubscribeRoom();
-                const roomRef = doc(db, 'sharedWorkspaces', syncRoomId);
+
+                activeCloudCollectionPath = forcedPath || await detectBestCloudPath(syncRoomId);
+                const roomRef = doc(db, ...activeCloudCollectionPath, syncRoomId);
+
                 unsubscribeRoom = onSnapshot(roomRef, (snap) => {
                     hasInitialCloudSynced = true;
                     document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-500';
                     document.getElementById('sync-status-label').textContent = '☁️ 同期中';
-                    document.getElementById('sync-detail-status').textContent = `接続中ルーム: ${syncRoomId}`;
+                    document.getElementById('sync-detail-status').textContent = `接続中: ${syncRoomId} (${activeCloudCollectionPath.join('/')})`;
                     if (snap.exists()) {
                         applyCloudPayload(snap.data());
                     }
@@ -1978,12 +2073,72 @@
         });
         document.getElementById('force-pull-btn').addEventListener('click', async () => {
             if (!db || !auth?.currentUser) return;
-            const snap = await getDoc(doc(db, 'sharedWorkspaces', syncRoomId));
+            const bestPath = await detectBestCloudPath(syncRoomId);
+            activeCloudCollectionPath = bestPath;
+            const snap = await getDoc(doc(db, ...bestPath, syncRoomId));
             if (snap.exists()) {
                 applyCloudPayload(snap.data());
-                showToast('クラウドから最新データを受信しました', 'success');
+                showToast(`クラウドから最新データ(${items.length}件)を受信しました`, 'success');
             } else {
-                showToast('クラウドにデータがありませんでした', 'error');
+                showToast('このルームIDにはデータがありませんでした。下の自動検索をお試しください', 'error');
+            }
+        });
+        document.getElementById('force-push-btn').addEventListener('click', async () => {
+            hasInitialCloudSynced = true;
+            await saveData();
+            showToast('現在のデータをクラウドへ送信しました', 'success');
+        });
+
+        document.getElementById('scan-cloud-recovery-btn').addEventListener('click', async () => {
+            const resultsEl = document.getElementById('cloud-recovery-results');
+            if (!db || !auth) return;
+            resultsEl.innerHTML = `<p class="text-slate-500">検索中...</p>`;
+            try {
+                if (!auth.currentUser) await signInAnonymously(auth);
+                const foundDocs = [];
+                for (const pathArr of CANDIDATE_COLLECTION_PATHS) {
+                    try {
+                        const colSnap = await getDocs(collection(db, ...pathArr));
+                        colSnap.forEach(dSnap => {
+                            const data = dSnap.data();
+                            const count = extractItemsCountFromDocData(data);
+                            foundDocs.push({
+                                pathArr,
+                                id: dSnap.id,
+                                count,
+                                data
+                            });
+                        });
+                    } catch (_) {}
+                }
+
+                if (foundDocs.length === 0) {
+                    resultsEl.innerHTML = `<p class="text-rose-600 font-bold">クラウド上にデータが見つかりませんでした。別の端末から「☁️ クラウドへ送信」を押してください。</p>`;
+                    return;
+                }
+
+                resultsEl.innerHTML = foundDocs.map((fd, idx) => `
+                    <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="min-w-0">
+                            <p class="font-bold text-slate-800 truncate">ルーム: ${escapeHtml(fd.id)} (${fd.count}件)</p>
+                            <p class="text-[10px] text-slate-500 truncate">${fd.pathArr.join('/')}</p>
+                        </div>
+                        <button type="button" data-idx="${idx}" class="restore-found-doc-btn px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold shrink-0">復元</button>
+                    </div>
+                `).join('');
+
+                resultsEl.querySelectorAll('.restore-found-doc-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const target = foundDocs[Number(btn.dataset.idx)];
+                        if (!target) return;
+                        applyCloudPayload(target.data);
+                        initCloudSync(target.id, target.pathArr);
+                        showToast(`ルーム「${target.id}」から${items.length}件のデータを復元しました！`, 'success');
+                        document.getElementById('sync-modal').classList.add('hidden');
+                    });
+                });
+            } catch (err) {
+                resultsEl.innerHTML = `<p class="text-rose-600">検索エラー: ${escapeHtml(err.message)}</p>`;
             }
         });
         document.getElementById('force-push-btn').addEventListener('click', async () => {
