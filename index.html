@@ -1088,6 +1088,66 @@
         const CUSTOM_ROOM_KEY = 'smart_school_todo_room_id';
         const DEFAULT_ROOM_ID = 'yurika-school-main';
 
+        // 日本の国民の祝日判定（固定祝日・ハッピーマンデー・春分/秋分・振替休日・国民の休日）
+        function getJapaneseHolidayName(year, month, day) {
+            const getNthMonday = (y, m, n) => {
+                const firstDow = new Date(y, m - 1, 1).getDay();
+                const firstMon = 1 + ((8 - firstDow) % 7);
+                return firstMon + (n - 1) * 7;
+            };
+            const vernalEquinox = Math.floor(20.8431 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+            const autumnalEquinox = Math.floor(23.2488 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+
+            const getBaseHoliday = (y, m, d) => {
+                if (m === 1 && d === 1) return '元日';
+                if (m === 1 && d === getNthMonday(y, 1, 2)) return '成人の日';
+                if (m === 2 && d === 11) return '建国記念';
+                if (m === 2 && d === 23) return '天皇誕生日';
+                if (m === 3 && d === vernalEquinox) return '春分の日';
+                if (m === 4 && d === 29) return '昭和の日';
+                if (m === 5 && d === 3) return '憲法記念';
+                if (m === 5 && d === 4) return 'みどりの日';
+                if (m === 5 && d === 5) return 'こどもの日';
+                if (m === 7 && d === getNthMonday(y, 7, 3)) return '海の日';
+                if (m === 8 && d === 11) return '山の日';
+                if (m === 9 && d === getNthMonday(y, 9, 3)) return '敬老の日';
+                if (m === 9 && d === autumnalEquinox) return '秋分の日';
+                if (m === 10 && d === getNthMonday(y, 10, 2)) return 'スポーツ';
+                if (m === 11 && d === 3) return '文化の日';
+                if (m === 11 && d === 23) return '勤労感謝';
+                return '';
+            };
+
+            const direct = getBaseHoliday(year, month, day);
+            if (direct) return direct;
+
+            const dObj = new Date(year, month - 1, day);
+            const dow = dObj.getDay();
+
+            // 振替休日（祝日が日曜にあたるとき、その後の最初の平日）
+            if (dow >= 1 && dow <= 5) {
+                let check = new Date(year, month - 1, day - 1);
+                while (true) {
+                    const hName = getBaseHoliday(check.getFullYear(), check.getMonth() + 1, check.getDate());
+                    if (!hName) break;
+                    if (check.getDay() === 0) return '振替休日';
+                    check.setDate(check.getDate() - 1);
+                }
+            }
+
+            // 国民の休日（前後がともに祝日である平日）
+            if (dow >= 1 && dow <= 6) {
+                const prev = new Date(year, month - 1, day - 1);
+                const next = new Date(year, month - 1, day + 1);
+                if (getBaseHoliday(prev.getFullYear(), prev.getMonth() + 1, prev.getDate()) &&
+                    getBaseHoliday(next.getFullYear(), next.getMonth() + 1, next.getDate())) {
+                    return '国民の休日';
+                }
+            }
+
+            return '';
+        }
+
         // Firebase 構成（内蔵環境または専用プロジェクトへ自動接続）
         const DEFAULT_FIREBASE_CONFIG = {
             apiKey: "AIzaSyBRHJAnNHORjpNMh3S4QktvmAJNz01yE-E",
@@ -2166,6 +2226,7 @@
                 const dateStr = formatDateStr(dateObj);
                 const isToday = dateStr === todayStr;
                 const isSelected = dateStr === selectedDateStr;
+                const holidayName = getJapaneseHolidayName(year, month + 1, day);
                 const eff = getEffectiveScheduleForDate(dateStr);
 
                 const dayItems = items
@@ -2225,14 +2286,17 @@
 
                 cellsHtml += `
                     <button data-date="${dateStr}" class="cal-day-cell min-h-[82px] p-0.5 sm:p-1 rounded-xl border text-left flex flex-col justify-between transition overflow-hidden ${cellBorderClass}">
-                        <div class="flex items-center justify-between w-full">
-                            <span class="text-[11px] font-bold w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded-full ${isToday ? 'bg-indigo-600 text-white' : dateObj.getDay() === 0 ? 'text-rose-500' : dateObj.getDay() === 6 ? 'text-indigo-500' : 'text-slate-700'}">${day}</span>
-                            <div class="flex items-center gap-0.5">
+                        <div class="flex items-center justify-between w-full gap-0.5">
+                            <div class="flex items-center gap-0.5 min-w-0">
+                                <span class="text-[11px] font-bold w-4 h-4 sm:w-5 sm:h-5 shrink-0 flex items-center justify-center rounded-full ${isToday ? 'bg-indigo-600 text-white' : (dateObj.getDay() === 0 || holidayName) ? 'text-rose-500' : dateObj.getDay() === 6 ? 'text-indigo-500' : 'text-slate-700'}">${day}</span>
+                                ${holidayName ? `<span class="text-[8px] font-bold text-rose-500 truncate leading-none" title="${holidayName}">${holidayName}</span>` : ''}
+                            </div>
+                            <div class="flex items-center gap-0.5 shrink-0">
                                 ${hasMustAttend ? `<span class="w-1.5 h-1.5 rounded-full bg-red-500 mr-0.5" title="絶対参加の約束あり"></span>` : ''}
                                 ${hasWeekendAttendance && !hasMustAttend ? `<span class="text-[8px] font-bold px-1 rounded bg-orange-500 text-white">出勤</span>` : ''}
                                 ${hasScheduleChange
                                     ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-400/90 mr-0.5" title="${changeHint}"></span>`
-                                    : (eff.termStatus.isHoliday && dateObj.getDay() >= 1 && dateObj.getDay() <= 5)
+                                    : (eff.termStatus.isHoliday && dateObj.getDay() >= 1 && dateObj.getDay() <= 5 && !holidayName)
                                     ? `<span class="text-[8px] font-bold px-1 rounded bg-sky-100 text-sky-700">休業</span>`
                                     : ''
                                 }
