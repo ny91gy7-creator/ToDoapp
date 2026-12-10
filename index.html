@@ -676,17 +676,22 @@
                     <input type="text" id="new-project-icon" value="📌" maxlength="2" class="w-12 text-center rounded-xl border border-slate-200 px-2 py-2 text-xs">
                     <input type="text" id="new-project-name" placeholder="新しい領域名..." required class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-indigo-500">
                     <select id="new-project-color" class="rounded-xl border border-slate-200 px-2 py-2 text-xs bg-slate-50">
-                        <option value="blue">青色</option>
-                        <option value="emerald">緑色</option>
-                        <option value="amber">橙色</option>
-                        <option value="purple">紫色</option>
-                        <option value="rose">桃色</option>
-                        <option value="indigo">藍紫色</option>
-                        <option value="slate">灰色</option>
+                        <option value="blue">🔵 青色</option>
+                        <option value="sky">🩵 水色</option>
+                        <option value="emerald">🟢 緑色</option>
+                        <option value="lime">🍏 黄緑</option>
+                        <option value="yellow">🟡 黄色</option>
+                        <option value="amber">🟠 橙色</option>
+                        <option value="red">🔴 赤色</option>
+                        <option value="rose">🌸 桃色</option>
+                        <option value="purple">🟣 紫色</option>
+                        <option value="indigo">🔮 藍紫色</option>
+                        <option value="brown">🟤 茶色</option>
+                        <option value="slate">⚪ 灰色</option>
                     </select>
                     <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">追加</button>
                 </form>
-                <div id="project-manage-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+                <div id="project-manage-list" class="space-y-2.5 max-h-72 overflow-y-auto"></div>
             </div>
         </div>
     </div>
@@ -1057,47 +1062,7 @@
             const colorClass = type === 'error' ? 'bg-rose-600 text-white' :
                                type === 'success' ? 'bg-emerald-600 text-white' :
                                'bg-slate-800 text-white';
-            el.className = `${colorClass} px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg animate-fade-in flex items-center gap-2`;
-            el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
-            container.appendChild(el);
-            setTimeout(() => {
-                el.style.opacity = '0';
-                el.style.transition = 'opacity 0.25s';
-                setTimeout(() => el.remove(), 260);
-            }, 2600);
-        }
-
-        async function hashPasscode(code) {
-            const encoder = new TextEncoder();
-            const data = encoder.encode('smart-school-salt:' + code.trim());
-            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-            const hashArray = Array.from(new Uint8Array(hashBuffer));
-            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-        }
-
-        // 基本定数
-        const LOCAL_STORAGE_KEY = 'smart_school_workspace_v4';
-        const CUSTOM_ROOM_KEY = 'smart_school_custom_room_id';
-        const DEFAULT_ROOM_ID = 'yurika-school-main';
-
-        const DEFAULT_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyBRHJAnNHORjpNMh3S4QktvmAJNz01yE-E",
-            authDomain: "todoapp-52211.firebaseapp.com",
-            databaseURL: "https://todoapp-52211-default-rtdb.asia-southeast1.firebasedatabase.app",
-            projectId: "todoapp-52211",
-            storageBucket: "todoapp-52211.firebasestorage.app",
-            messagingSenderId: "911242642873",
-            appId: "1:911242642873:web:2f0f684bab945cbf8b6268"
-        };
-
-        const activeFirebaseConfig = typeof __firebase_config !== 'undefined'
-            ? JSON.parse(__firebase_config)
-            : DEFAULT_FIREBASE_CONFIG;
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'todoapp-52211';
-
-        const DAY_NAMES = ['日', '月', '火', '水', '木', '金', '土'];
-
-        // 5領域（仕事全般・授業・部活・株式会社・プライベート）のカラーパレット定義
+        // 5領域（仕事全般・授業・部活・株式会社・プライベート）のカラーパレット定義（12色対応）
         const COLOR_STYLES = {
             blue: {
                 dot: 'bg-blue-500',
@@ -1107,6 +1072,14 @@
                 calTask: 'bg-white text-blue-900 border border-blue-200 border-l-[3px] border-l-blue-600',
                 boardHeader: 'bg-blue-50/80 border-blue-200 text-blue-950'
             },
+            sky: {
+                dot: 'bg-sky-400',
+                pillActive: 'bg-sky-500 text-white shadow-xs',
+                badge: 'bg-sky-50 text-sky-800 border-sky-200',
+                calEvent: 'bg-sky-500 text-white border border-sky-600',
+                calTask: 'bg-white text-sky-900 border border-sky-200 border-l-[3px] border-l-sky-500',
+                boardHeader: 'bg-sky-50/80 border-sky-200 text-sky-950'
+            },
             emerald: {
                 dot: 'bg-emerald-500',
                 pillActive: 'bg-emerald-600 text-white shadow-xs',
@@ -1114,6 +1087,22 @@
                 calEvent: 'bg-emerald-600 text-white border border-emerald-700',
                 calTask: 'bg-white text-emerald-900 border border-emerald-200 border-l-[3px] border-l-emerald-600',
                 boardHeader: 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
+            },
+            lime: {
+                dot: 'bg-lime-500',
+                pillActive: 'bg-lime-600 text-white shadow-xs',
+                badge: 'bg-lime-50 text-lime-900 border-lime-200',
+                calEvent: 'bg-lime-600 text-white border border-lime-700',
+                calTask: 'bg-white text-lime-950 border border-lime-200 border-l-[3px] border-l-lime-600',
+                boardHeader: 'bg-lime-50/80 border-lime-200 text-lime-950'
+            },
+            yellow: {
+                dot: 'bg-yellow-400',
+                pillActive: 'bg-yellow-500 text-slate-900 shadow-xs',
+                badge: 'bg-yellow-50 text-yellow-900 border-yellow-300',
+                calEvent: 'bg-yellow-400 text-slate-900 border border-yellow-500',
+                calTask: 'bg-white text-yellow-950 border border-yellow-300 border-l-[3px] border-l-yellow-500',
+                boardHeader: 'bg-yellow-50/80 border-yellow-300 text-yellow-950'
             },
             amber: {
                 dot: 'bg-amber-500',
@@ -1123,6 +1112,22 @@
                 calTask: 'bg-white text-amber-950 border border-amber-200 border-l-[3px] border-l-amber-500',
                 boardHeader: 'bg-amber-50/80 border-amber-200 text-amber-950'
             },
+            red: {
+                dot: 'bg-red-500',
+                pillActive: 'bg-red-600 text-white shadow-xs',
+                badge: 'bg-red-50 text-red-800 border-red-200',
+                calEvent: 'bg-red-600 text-white border border-red-700',
+                calTask: 'bg-white text-red-900 border border-red-200 border-l-[3px] border-l-red-600',
+                boardHeader: 'bg-red-50/80 border-red-200 text-red-950'
+            },
+            rose: {
+                dot: 'bg-rose-400',
+                pillActive: 'bg-rose-500 text-white shadow-xs',
+                badge: 'bg-rose-50 text-rose-800 border-rose-200',
+                calEvent: 'bg-rose-500 text-white border border-rose-600',
+                calTask: 'bg-white text-rose-900 border border-rose-200 border-l-[3px] border-l-rose-500',
+                boardHeader: 'bg-rose-50/80 border-rose-200 text-rose-950'
+            },
             purple: {
                 dot: 'bg-purple-500',
                 pillActive: 'bg-purple-600 text-white shadow-xs',
@@ -1131,14 +1136,6 @@
                 calTask: 'bg-white text-purple-900 border border-purple-200 border-l-[3px] border-l-purple-600',
                 boardHeader: 'bg-purple-50/80 border-purple-200 text-purple-950'
             },
-            rose: {
-                dot: 'bg-rose-500',
-                pillActive: 'bg-rose-500 text-white shadow-xs',
-                badge: 'bg-rose-50 text-rose-800 border-rose-200',
-                calEvent: 'bg-rose-500 text-white border border-rose-600',
-                calTask: 'bg-white text-rose-900 border border-rose-200 border-l-[3px] border-l-rose-500',
-                boardHeader: 'bg-rose-50/80 border-rose-200 text-rose-950'
-            },
             indigo: {
                 dot: 'bg-indigo-500',
                 pillActive: 'bg-indigo-600 text-white shadow-xs',
@@ -1146,6 +1143,14 @@
                 calEvent: 'bg-indigo-600 text-white border border-indigo-700',
                 calTask: 'bg-white text-indigo-900 border border-indigo-200 border-l-[3px] border-l-indigo-600',
                 boardHeader: 'bg-indigo-50/80 border-indigo-200 text-indigo-950'
+            },
+            brown: {
+                dot: 'bg-amber-800',
+                pillActive: 'bg-amber-800 text-white shadow-xs',
+                badge: 'bg-orange-50 text-amber-950 border-amber-300',
+                calEvent: 'bg-amber-800 text-white border border-amber-900',
+                calTask: 'bg-white text-amber-950 border border-amber-300 border-l-[3px] border-l-amber-800',
+                boardHeader: 'bg-orange-50/80 border-amber-300 text-amber-950'
             },
             slate: {
                 dot: 'bg-slate-500',
@@ -3560,47 +3565,59 @@ ${rawText}`;
             const listEl = document.getElementById('project-manage-list');
             const colorOptions = [
                 { val: 'blue', label: '青色' },
+                { val: 'sky', label: '水色' },
                 { val: 'emerald', label: '緑色' },
+                { val: 'lime', label: '黄緑' },
+                { val: 'yellow', label: '黄色' },
                 { val: 'amber', label: '橙色' },
-                { val: 'purple', label: '紫色' },
+                { val: 'red', label: '赤色' },
                 { val: 'rose', label: '桃色' },
+                { val: 'purple', label: '紫色' },
                 { val: 'indigo', label: '藍紫色' },
+                { val: 'brown', label: '茶色' },
                 { val: 'slate', label: '灰色' }
             ];
 
             listEl.innerHTML = projects.map((p, idx) => {
                 const style = COLOR_STYLES[p.color] || COLOR_STYLES.blue;
-                const optsHtml = colorOptions.map(o => `<option value="${o.val}" ${p.color === o.val ? 'selected' : ''}>${o.label}</option>`).join('');
+                const swatchesHtml = colorOptions.map(o => {
+                    const cStyle = COLOR_STYLES[o.val];
+                    const isSelected = p.color === o.val;
+                    return `<button type="button" data-id="${p.id}" data-color="${o.val}" title="${o.label}" class="pick-pj-color-btn w-5 h-5 rounded-full ${cStyle.dot} transition transform hover:scale-110 ${isSelected ? 'ring-2 ring-offset-2 ring-slate-800 scale-110' : 'opacity-75 hover:opacity-100'}"></button>`;
+                }).join('');
+
                 return `
-                    <div class="flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
-                        <span class="font-bold text-slate-800 flex items-center gap-2 min-w-0 truncate">
-                            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${style.dot}"></span>
-                            <span class="truncate">${escapeHtml(p.name)}</span>
-                        </span>
-                        <div class="flex items-center gap-1 shrink-0">
-                            <select data-id="${p.id}" class="change-pj-color-sel rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[11px] font-bold text-slate-700 focus:outline-none focus:border-indigo-500" title="色を変更">
-                                ${optsHtml}
-                            </select>
-                            <button type="button" data-idx="${idx}" class="move-pj-up-btn w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none" ${idx === 0 ? 'disabled' : ''} title="上へ移動">
-                                <i class="fa-solid fa-arrow-up text-[10px]"></i>
-                            </button>
-                            <button type="button" data-idx="${idx}" class="move-pj-down-btn w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none" ${idx === projects.length - 1 ? 'disabled' : ''} title="下へ移動">
-                                <i class="fa-solid fa-arrow-down text-[10px]"></i>
-                            </button>
-                            ${projects.length > 1
-                                ? `<button type="button" data-id="${p.id}" class="del-pj-btn ml-1 px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-bold">削除</button>`
-                                : `<span class="ml-1 text-[10px] text-slate-400">必須</span>`
-                            }
+                    <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-2">
+                        <div class="flex items-center justify-between gap-1.5">
+                            <span class="font-bold text-slate-800 flex items-center gap-2 min-w-0 truncate">
+                                <span class="w-3 h-3 rounded-full shrink-0 ${style.dot}"></span>
+                                <span class="truncate">${escapeHtml(p.name)}</span>
+                            </span>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" data-idx="${idx}" class="move-pj-up-btn w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none" ${idx === 0 ? 'disabled' : ''} title="上へ移動">
+                                    <i class="fa-solid fa-arrow-up text-[10px]"></i>
+                                </button>
+                                <button type="button" data-idx="${idx}" class="move-pj-down-btn w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none" ${idx === projects.length - 1 ? 'disabled' : ''} title="下へ移動">
+                                    <i class="fa-solid fa-arrow-down text-[10px]"></i>
+                                </button>
+                                ${projects.length > 1
+                                    ? `<button type="button" data-id="${p.id}" class="del-pj-btn ml-1 px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-bold">削除</button>`
+                                    : `<span class="ml-1 text-[10px] text-slate-400">必須</span>`
+                                }
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/70">
+                            ${swatchesHtml}
                         </div>
                     </div>
                 `;
             }).join('');
 
-            listEl.querySelectorAll('.change-pj-color-sel').forEach(sel => {
-                sel.addEventListener('change', () => {
-                    const target = projects.find(p => p.id === sel.dataset.id);
+            listEl.querySelectorAll('.pick-pj-color-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = projects.find(p => p.id === btn.dataset.id);
                     if (!target) return;
-                    target.color = sel.value;
+                    target.color = btn.dataset.color;
                     saveData();
                     renderAll();
                     renderProjectManageList();
