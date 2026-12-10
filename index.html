@@ -590,9 +590,21 @@
             </div>
             <div class="pt-2 border-t border-slate-100 space-y-2">
                 <button type="button" id="scan-cloud-recovery-btn" class="w-full px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold">
-                    🔍 クラウド内の既存データ・ルームを自動検索して救出
+                    🔍 クラウド内の全コレクションを総当たり検索して救出
                 </button>
                 <div id="cloud-recovery-results" class="space-y-1.5 max-h-40 overflow-y-auto text-xs"></div>
+            </div>
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+                <p class="text-[11px] font-bold text-slate-600">💾 ファイルバックアップ（他端末にデータが残っている場合の移行用）</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="export-json-backup-btn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                        📤 バックアップ保存
+                    </button>
+                    <label class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold text-center cursor-pointer">
+                        📥 ファイルから復元
+                        <input type="file" id="import-json-backup-input" accept=".json,application/json" class="hidden">
+                    </label>
+                </div>
             </div>
         </div>
     </div>
@@ -997,9 +1009,17 @@
         const CANDIDATE_COLLECTION_PATHS = [
             ['sharedWorkspaces'],
             ['rooms'],
+            ['workspaces'],
+            ['syncRooms'],
+            ['teacherRooms'],
+            ['teacherWorkspaces'],
+            ['appData'],
+            ['users'],
             ['artifacts', 'teacher-planner', 'public', 'data', 'rooms'],
+            ['artifacts', 'teacher-planner', 'public', 'data', 'sharedWorkspaces'],
             ['artifacts', 'default-app-id', 'public', 'data', 'rooms'],
-            ['artifacts', 'default-app-id', 'public', 'data', 'sharedWorkspaces']
+            ['artifacts', 'default-app-id', 'public', 'data', 'sharedWorkspaces'],
+            ['artifacts', 'smart-teacher', 'public', 'data', 'rooms']
         ];
 
         async function detectBestCloudPath(roomId) {
@@ -2089,62 +2109,45 @@
             showToast('現在のデータをクラウドへ送信しました', 'success');
         });
 
-        document.getElementById('scan-cloud-recovery-btn').addEventListener('click', async () => {
-            const resultsEl = document.getElementById('cloud-recovery-results');
-            if (!db || !auth) return;
-            resultsEl.innerHTML = `<p class="text-slate-500">検索中...</p>`;
-            try {
-                if (!auth.currentUser) await signInAnonymously(auth);
-                const foundDocs = [];
-                for (const pathArr of CANDIDATE_COLLECTION_PATHS) {
-                    try {
-                        const colSnap = await getDocs(collection(db, ...pathArr));
-                        colSnap.forEach(dSnap => {
-                            const data = dSnap.data();
-                            const count = extractItemsCountFromDocData(data);
-                            foundDocs.push({
-                                pathArr,
-                                id: dSnap.id,
-                                count,
-                                data
-                            });
-                        });
-                    } catch (_) {}
-                }
-
-                if (foundDocs.length === 0) {
-                    resultsEl.innerHTML = `<p class="text-rose-600 font-bold">クラウド上にデータが見つかりませんでした。別の端末から「☁️ クラウドへ送信」を押してください。</p>`;
-                    return;
-                }
-
-                resultsEl.innerHTML = foundDocs.map((fd, idx) => `
-                    <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-200">
-                        <div class="min-w-0">
-                            <p class="font-bold text-slate-800 truncate">ルーム: ${escapeHtml(fd.id)} (${fd.count}件)</p>
-                            <p class="text-[10px] text-slate-500 truncate">${fd.pathArr.join('/')}</p>
-                        </div>
-                        <button type="button" data-idx="${idx}" class="restore-found-doc-btn px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold shrink-0">復元</button>
-                    </div>
-                `).join('');
-
-                resultsEl.querySelectorAll('.restore-found-doc-btn').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        const target = foundDocs[Number(btn.dataset.idx)];
-                        if (!target) return;
-                        applyCloudPayload(target.data);
-                        initCloudSync(target.id, target.pathArr);
-                        showToast(`ルーム「${target.id}」から${items.length}件のデータを復元しました！`, 'success');
-                        document.getElementById('sync-modal').classList.add('hidden');
-                    });
-                });
-            } catch (err) {
-                resultsEl.innerHTML = `<p class="text-rose-600">検索エラー: ${escapeHtml(err.message)}</p>`;
-            }
+        // JSONファイルバックアップ書き出し＆復元
+        document.getElementById('export-json-backup-btn').addEventListener('click', () => {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                projects,
+                items,
+                dayNotes,
+                timetable,
+                termDates,
+                lessonPlans,
+                scheduleOverrides
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `school-planner-backup-${todayStr}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('バックアップファイルを保存しました', 'success');
         });
-        document.getElementById('force-push-btn').addEventListener('click', async () => {
-            hasInitialCloudSynced = true;
-            await saveData();
-            showToast('現在のデータをクラウドへ送信しました', 'success');
+
+        document.getElementById('import-json-backup-input').addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    applyCloudPayload(parsed);
+                    hasInitialCloudSynced = true;
+                    await saveData();
+                    showToast(`バックアップから${items.length}件のデータを復元しました！`, 'success');
+                    document.getElementById('sync-modal').classList.add('hidden');
+                } catch (err) {
+                    showToast('バックアップファイルの読み込みに失敗しました', 'error');
+                }
+            };
+            reader.readAsText(file);
         });
 
         // 編集モーダル
