@@ -86,6 +86,9 @@
                 <button type="button" id="reset-passcode-btn" class="text-[11px] font-bold text-rose-500 hover:underline block mx-auto">
                     🔑 パスコードを忘れた場合はこちら（再設定）
                 </button>
+                <button type="button" id="emergency-bypass-lock-btn" class="text-[10px] text-slate-400 hover:text-slate-600 underline block mx-auto pt-1">
+                    ※ どうしても開かない場合はここをタップ（ロック一時解除）
+                </button>
             </div>
         </div>
     </div>
@@ -1474,6 +1477,12 @@
             document.getElementById('unlock-error-msg').classList.add('hidden');
             refreshLockScreenUI();
             showToast('新しいパスコードを設定してください');
+        });
+
+        document.getElementById('emergency-bypass-lock-btn').addEventListener('click', () => {
+            isUnlocked = true;
+            refreshLockScreenUI();
+            showToast('ロックを一時解除しました');
         });
 
         // Firebase 3端末同期ロジック
@@ -3941,7 +3950,12 @@ ${rawText}`;
         });
 
         updateViewVisibility();
-        renderAll();
+        try {
+            renderAll();
+        } catch (renderErr) {
+            console.error('Initial render error:', renderErr);
+        }
+        refreshLockScreenUI();
         initCloudSync();
     </script>
 </body>
