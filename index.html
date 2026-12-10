@@ -492,6 +492,20 @@
                 </div>
             </div>
 
+            <!-- パスコードロック設定 -->
+            <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <label class="text-xs font-extrabold text-indigo-900">🔒 アプリ起動時パスコードロック</label>
+                    <span id="passcode-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">未設定</span>
+                </div>
+                <div class="flex gap-2">
+                    <input type="password" id="set-passcode-input" placeholder="新しいパスコードを入力" class="flex-1 px-3 py-2 rounded-xl border border-indigo-300 bg-white text-xs font-bold">
+                    <button type="button" id="save-passcode-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">設定</button>
+                    <button type="button" id="clear-passcode-btn" class="hidden px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs">解除</button>
+                </div>
+                <p class="text-[11px] text-indigo-700/80">※ 同期ルーム接続中は、設定したパスコードも3端末で共有されます。</p>
+            </div>
+
             <!-- クラウド全コレクション横断救出 -->
             <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 space-y-2">
                 <div class="text-xs font-extrabold text-amber-900">🔍 クラウド上の過去データ自動検索・救出</div>
@@ -614,7 +628,8 @@
             terms: 'smart_teacher_terms_v1',
             dayMemos: 'smart_teacher_day_memos_v1',
             lessonPlans: 'smart_teacher_lesson_plans_v1',
-            syncRoom: 'smart_teacher_sync_room_v1'
+            syncRoom: 'smart_teacher_sync_room_v1',
+            passcodeHash: 'smart_teacher_passcode_hash_v1'
         };
 
         let items = [];
@@ -625,30 +640,62 @@
         let dayMemos = {}; // { 'YYYY-MM-DD': { admin: '', insight: '' } }
         let lessonPlans = {};
         let syncRoomId = localStorage.getItem(STORAGE_KEYS.syncRoom) || '';
+        let passcodeHash = localStorage.getItem(STORAGE_KEYS.passcodeHash) || '';
+        let isAppUnlocked = false;
         let unsubscribeCloud = null;
         let isRemoteApplying = false;
 
-        function normalizeProjects(rawList) {
-            if (!Array.isArray(rawList) || rawList.length === 0) return JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
-            return rawList.map(p => ({
-                id: p.id || ('proj_' + Math.random().toString(36).slice(2, 8)),
-                name: p.name || '名称未設定',
+        async function sha256Hex(str) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function checkLockScreenOnBoot() {
+            const lockEl = document.getElementById('lock-screen');
+            updatePasscodeUI();
+            if (passcodeHash && !isAppUnlocked) {
+                lockEl.classList.remove('hidden');
+                setTimeout(() => document.getElementById('unlock-passcode-input')?.focus(), 100);
+            } else {
+                isAppUnlocked = true;
+                lockEl.classList.add('hidden');
+            }
+        }
+
+        function updatePasscodeUI() {
+            const badge = document.getElementById('passcode-status-badge');
+            const clearBtn = document.getElementById('clear-passcode-btn');
+            if (!badge || !clearBtn) return;
+            if (passcodeHash) {
+                badge.textContent = '🔒 ロック有効';
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800';
+                clearBtn.classList.remove('hidden');
+            } else {
+                badge.textContent = '未設定';
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700';
+                clearBtn.classList.add('hidden');
+            }
+        }
+
+        function normalizeProjects(raw) {
+            if (!Array.isArray(raw) || raw.length === 0) return JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
+            return raw.map((p, idx) => ({
+                id: p.id || ('proj_' + idx),
+                name: p.name || '無題の領域',
                 color: COLOR_STYLES[p.color] ? p.color : 'indigo',
                 subprojects: Array.isArray(p.subprojects) ? p.subprojects : []
             }));
         }
 
-        function normalizeDayMemos(rawMemos) {
-            if (!rawMemos || typeof rawMemos !== 'object') return {};
-            const res = {};
-            for (const [k, v] of Object.entries(rawMemos)) {
-                if (typeof v === 'string') {
-                    res[k] = { admin: v, insight: '' };
-                } else if (v && typeof v === 'object') {
-                    res[k] = { admin: v.admin || v.text || '', insight: v.insight || '' };
-                }
-            }
-            return res;
+        function normalizeDayMemos(raw) {
+            if (!raw || typeof raw !== 'object') return {};
+            const out = {};
+            Object.keys(raw).forEach(k => {
+                const v = raw[k];
+                if (typeof v === 'string') out[k] = { admin: v, insight: '' };
+                else if (v && typeof v === 'object') out[k] = { admin: v.admin || '', insight: v.insight || '' };
+            });
+            return out;
         }
 
         function loadFromLocalStorage() {
@@ -659,11 +706,11 @@
                 const rawProjects = localStorage.getItem(STORAGE_KEYS.projects);
                 if (rawProjects) projects = normalizeProjects(JSON.parse(rawProjects));
 
-                const rawTT = localStorage.getItem(STORAGE_KEYS.timetable);
-                if (rawTT) timetable = JSON.parse(rawTT) || {};
+                const rawTt = localStorage.getItem(STORAGE_KEYS.timetable);
+                if (rawTt) timetable = JSON.parse(rawTt) || {};
 
-                const rawOverrides = localStorage.getItem(STORAGE_KEYS.timetableOverrides);
-                if (rawOverrides) timetableOverrides = JSON.parse(rawOverrides) || {};
+                const rawOv = localStorage.getItem(STORAGE_KEYS.timetableOverrides);
+                if (rawOv) timetableOverrides = JSON.parse(rawOv) || {};
 
                 const rawTerms = localStorage.getItem(STORAGE_KEYS.terms);
                 if (rawTerms) terms = { ...terms, ...JSON.parse(rawTerms) };
@@ -674,31 +721,23 @@
                 const rawPlans = localStorage.getItem(STORAGE_KEYS.lessonPlans);
                 if (rawPlans) lessonPlans = JSON.parse(rawPlans) || {};
 
-                // 旧キー名や別バージョンキーからの自動救出スキャン
+                // 旧バージョンのキーが残っている場合の自動救出
                 if (Object.keys(timetable).length === 0) {
                     for (let i = 0; i < localStorage.length; i++) {
                         const k = localStorage.key(i);
-                        if (!k || k === STORAGE_KEYS.timetable) continue;
-                        try {
-                            const val = JSON.parse(localStorage.getItem(k));
-                            if (val && typeof val === 'object') {
-                                if (val.timetable && typeof val.timetable === 'object' && Object.keys(val.timetable).length > 0) {
-                                    timetable = val.timetable;
+                        if (k && /timetable/i.test(k) && k !== STORAGE_KEYS.timetable && k !== STORAGE_KEYS.timetableOverrides && k !== 'smart_teacher_tt_snapshots_v1') {
+                            try {
+                                const parsed = JSON.parse(localStorage.getItem(k));
+                                if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+                                    timetable = parsed;
                                     break;
                                 }
-                                if (val['1-1'] || val['1-2'] || val['2-1'] || val['3-1']) {
-                                    timetable = val;
-                                    break;
-                                }
-                            }
-                        } catch (e) {}
-                    }
-                    if (Object.keys(timetable).length > 0) {
-                        localStorage.setItem(STORAGE_KEYS.timetable, JSON.stringify(timetable));
+                            } catch (e) {}
+                        }
                     }
                 }
             } catch (e) {
-                console.error("Local load error:", e);
+                console.warn("LocalStorage load error:", e);
             }
         }
 
@@ -753,6 +792,7 @@
                 terms: terms,
                 dayMemos: dayMemos,
                 lessonPlans: lessonPlans,
+                passcodeHash: passcodeHash,
                 updatedAt: Date.now()
             };
         }
@@ -762,6 +802,11 @@
             let parsed = data;
             if (typeof data.payload === 'string') {
                 try { parsed = { ...data, ...JSON.parse(data.payload) }; } catch (e) {}
+            }
+            if (typeof parsed.passcodeHash === 'string' && parsed.passcodeHash) {
+                passcodeHash = parsed.passcodeHash;
+                localStorage.setItem(STORAGE_KEYS.passcodeHash, passcodeHash);
+                checkLockScreenOnBoot();
             }
             const loadedTasks = parsed.tasks || parsed.items || (typeof parsed.tasksJson === 'string' ? JSON.parse(parsed.tasksJson) : null);
             if (Array.isArray(loadedTasks)) items = loadedTasks;
@@ -1796,7 +1841,52 @@
         // 同期＆救出モーダル
         document.getElementById('open-sync-btn').addEventListener('click', () => {
             document.getElementById('sync-room-input').value = syncRoomId;
+            updatePasscodeUI();
             document.getElementById('sync-modal').classList.remove('hidden');
+        });
+
+        // パスコードロック解除・設定・解除
+        async function tryUnlockApp() {
+            const inputEl = document.getElementById('unlock-passcode-input');
+            const errEl = document.getElementById('unlock-error-msg');
+            const raw = inputEl.value;
+            if (!raw) return;
+            const hashed = await sha256Hex(raw);
+            if (hashed === passcodeHash || raw === passcodeHash) {
+                isAppUnlocked = true;
+                errEl.classList.add('hidden');
+                inputEl.value = '';
+                document.getElementById('lock-screen').classList.add('hidden');
+                showToast('ロックを解除しました', 'success');
+            } else {
+                errEl.classList.remove('hidden');
+                inputEl.select();
+            }
+        }
+        document.getElementById('unlock-submit-btn').addEventListener('click', tryUnlockApp);
+        document.getElementById('unlock-passcode-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); tryUnlockApp(); }
+        });
+
+        document.getElementById('save-passcode-btn').addEventListener('click', async () => {
+            const inp = document.getElementById('set-passcode-input');
+            const val = inp.value.trim();
+            if (!val) return showToast('パスコードを入力してください', 'error');
+            passcodeHash = await sha256Hex(val);
+            isAppUnlocked = true;
+            localStorage.setItem(STORAGE_KEYS.passcodeHash, passcodeHash);
+            inp.value = '';
+            updatePasscodeUI();
+            saveAllState();
+            showToast('パスコードロックを設定しました', 'success');
+        });
+
+        document.getElementById('clear-passcode-btn').addEventListener('click', () => {
+            passcodeHash = '';
+            localStorage.removeItem(STORAGE_KEYS.passcodeHash);
+            updatePasscodeUI();
+            saveAllState();
+            showToast('パスコードロックを解除しました');
         });
         document.getElementById('connect-sync-room-btn').addEventListener('click', () => {
             const room = document.getElementById('sync-room-input').value.trim();
@@ -1906,6 +1996,7 @@
         }
 
         loadFromLocalStorage();
+        checkLockScreenOnBoot();
         renderAll();
     </script>
 </body>
