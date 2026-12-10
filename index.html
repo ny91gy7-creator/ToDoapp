@@ -617,7 +617,10 @@
         let auth = null;
         let unsubscribeRoom = null;
         let isRemoteApplying = false;
-        let syncRoomId = localStorage.getItem('smart_school_sync_room') || 'default-teacher-room';
+        let hasInitialCloudSynced = false;
+        let syncRoomId = localStorage.getItem('smart_teacher_room_id')
+            || localStorage.getItem('smart_school_sync_room')
+            || 'default-teacher-room';
 
         try {
             const fbApp = initializeApp(DEFAULT_FIREBASE_CONFIG);
@@ -634,9 +637,11 @@
         const unlockForm = document.getElementById('unlock-form');
         const passcodeInput = document.getElementById('passcode-input');
         const lockErrorMsg = document.getElementById('lock-error-msg');
-        const savedPasscode = localStorage.getItem('smart_school_passcode') || '1234';
+        const savedPasscode = localStorage.getItem('smart_teacher_passcode')
+            || localStorage.getItem('smart_school_passcode')
+            || '1234';
 
-        if (sessionStorage.getItem('smart_school_unlocked') === 'true') {
+        if (sessionStorage.getItem('smart_school_unlocked') === 'true' || sessionStorage.getItem('smart_teacher_unlocked') === 'true') {
             lockScreen.classList.add('hidden');
         }
 
@@ -644,6 +649,7 @@
             e.preventDefault();
             if (passcodeInput.value.trim() === savedPasscode) {
                 sessionStorage.setItem('smart_school_unlocked', 'true');
+                sessionStorage.setItem('smart_teacher_unlocked', 'true');
                 lockScreen.classList.add('hidden');
                 lockErrorMsg.classList.add('hidden');
             } else {
@@ -702,14 +708,50 @@
         let listScope = 'upcoming'; // 'upcoming' | 'all'
         let selectedLessonSubject = '';
 
-        // 永続データ読み込み
-        let projects = JSON.parse(localStorage.getItem('smart_school_projects') || 'null') || JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
-        let items = JSON.parse(localStorage.getItem('smart_school_items') || '[]');
-        let dayNotes = JSON.parse(localStorage.getItem('smart_school_day_notes') || '{}');
-        let timetable = JSON.parse(localStorage.getItem('smart_school_timetable') || '{}');
-        let termDates = JSON.parse(localStorage.getItem('smart_school_terms') || '{"t1Start":"","t1End":"","t2Start":"","t2End":"","t3Start":"","t3End":""}');
-        let lessonPlans = JSON.parse(localStorage.getItem('smart_school_lesson_plans') || '{}');
-        let scheduleOverrides = JSON.parse(localStorage.getItem('smart_school_overrides') || '{}');
+        // 旧キー・新キーの両方から安全に読み込むヘルパー（既存データ保護）
+        function loadFirstAvailableJson(keys, fallbackValue) {
+            for (const k of keys) {
+                const raw = localStorage.getItem(k);
+                if (raw && raw !== 'null' && raw !== 'undefined') {
+                    try {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                        if (!Array.isArray(parsed) && parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) return parsed;
+                    } catch (_) {}
+                }
+            }
+            return fallbackValue;
+        }
+
+        // 永続データ読み込み（既存の localStorage データを優先復元）
+        let projects = loadFirstAvailableJson(
+            ['smart_teacher_projects_v1', 'smart_school_projects'],
+            JSON.parse(JSON.stringify(DEFAULT_PROJECTS))
+        );
+        let items = loadFirstAvailableJson(
+            ['smart_teacher_tasks_v1', 'smart_school_items'],
+            []
+        );
+        let dayNotes = loadFirstAvailableJson(
+            ['smart_teacher_day_notes_v1', 'smart_school_day_notes'],
+            {}
+        );
+        let timetable = loadFirstAvailableJson(
+            ['smart_teacher_timetable_v1', 'smart_school_timetable'],
+            {}
+        );
+        let termDates = loadFirstAvailableJson(
+            ['smart_teacher_terms_v1', 'smart_school_terms'],
+            { t1Start: '', t1End: '', t2Start: '', t2End: '', t3Start: '', t3End: '' }
+        );
+        let lessonPlans = loadFirstAvailableJson(
+            ['smart_teacher_lesson_plans_v1', 'smart_school_lesson_plans'],
+            {}
+        );
+        let scheduleOverrides = loadFirstAvailableJson(
+            ['smart_teacher_overrides_v1', 'smart_school_overrides'],
+            {}
+        );
 
         function normalizeProjectsAndItems() {
             projects.forEach(p => {
@@ -794,21 +836,49 @@
         }
 
         // ==========================================
-        // 4. 保存＆Firebase 3端末同期
+        // 4. 保存＆Firebase 3端末同期（旧フォーマット互換・上書き消失防止）
         // ==========================================
-        async function saveData() {
-            localStorage.setItem('smart_school_projects', JSON.stringify(projects));
-            localStorage.setItem('smart_school_items', JSON.stringify(items));
-            localStorage.setItem('smart_school_day_notes', JSON.stringify(dayNotes));
-            localStorage.setItem('smart_school_timetable', JSON.stringify(timetable));
-            localStorage.setItem('smart_school_terms', JSON.stringify(termDates));
-            localStorage.setItem('smart_school_lesson_plans', JSON.stringify(lessonPlans));
-            localStorage.setItem('smart_school_overrides', JSON.stringify(scheduleOverrides));
+        function persistToLocalStorage() {
+            const pjStr = JSON.stringify(projects);
+            const itStr = JSON.stringify(items);
+            const dnStr = JSON.stringify(dayNotes);
+            const ttStr = JSON.stringify(timetable);
+            const tmStr = JSON.stringify(termDates);
+            const lpStr = JSON.stringify(lessonPlans);
+            const ovStr = JSON.stringify(scheduleOverrides);
 
-            if (!isRemoteApplying && db && auth?.currentUser && syncRoomId) {
+            // 旧キーと新キーの両方に保存して互換性を維持
+            localStorage.setItem('smart_teacher_projects_v1', pjStr);
+            localStorage.setItem('smart_school_projects', pjStr);
+            localStorage.setItem('smart_teacher_tasks_v1', itStr);
+            localStorage.setItem('smart_school_items', itStr);
+            localStorage.setItem('smart_teacher_day_notes_v1', dnStr);
+            localStorage.setItem('smart_school_day_notes', dnStr);
+            localStorage.setItem('smart_teacher_timetable_v1', ttStr);
+            localStorage.setItem('smart_school_timetable', ttStr);
+            localStorage.setItem('smart_teacher_terms_v1', tmStr);
+            localStorage.setItem('smart_school_terms', tmStr);
+            localStorage.setItem('smart_teacher_lesson_plans_v1', lpStr);
+            localStorage.setItem('smart_school_lesson_plans', lpStr);
+            localStorage.setItem('smart_teacher_overrides_v1', ovStr);
+            localStorage.setItem('smart_school_overrides', ovStr);
+        }
+
+        async function saveData() {
+            persistToLocalStorage();
+
+            // 初回クラウド同期完了前に空データでクラウドを上書きしない安全ガード
+            if (!isRemoteApplying && hasInitialCloudSynced && db && auth?.currentUser && syncRoomId) {
                 try {
                     const roomRef = doc(db, 'sharedWorkspaces', syncRoomId);
                     await setDoc(roomRef, {
+                        projects,
+                        items,
+                        dayNotes,
+                        timetable,
+                        termDates,
+                        lessonPlans,
+                        scheduleOverrides,
                         projectsJson: JSON.stringify(projects),
                         itemsJson: JSON.stringify(items),
                         dayNotesJson: JSON.stringify(dayNotes),
@@ -824,25 +894,36 @@
             }
         }
 
+        function parseCloudField(objField, jsonField, fallback) {
+            if (objField !== undefined && objField !== null) return objField;
+            if (typeof jsonField === 'string' && jsonField.length > 0) {
+                try { return JSON.parse(jsonField); } catch (_) {}
+            }
+            return fallback;
+        }
+
         function applyCloudPayload(data) {
             if (!data) return;
             isRemoteApplying = true;
             try {
-                if (data.projectsJson) projects = JSON.parse(data.projectsJson);
-                if (data.itemsJson) items = JSON.parse(data.itemsJson);
-                if (data.dayNotesJson) dayNotes = JSON.parse(data.dayNotesJson);
-                if (data.timetableJson) timetable = JSON.parse(data.timetableJson);
-                if (data.termDatesJson) termDates = JSON.parse(data.termDatesJson);
-                if (data.lessonPlansJson) lessonPlans = JSON.parse(data.lessonPlansJson);
-                if (data.overridesJson) scheduleOverrides = JSON.parse(data.overridesJson);
+                const nextProjects = parseCloudField(data.projects, data.projectsJson, null);
+                const nextItems = parseCloudField(data.items, data.itemsJson, null);
+                const nextDayNotes = parseCloudField(data.dayNotes, data.dayNotesJson, null);
+                const nextTimetable = parseCloudField(data.timetable, data.timetableJson, null);
+                const nextTermDates = parseCloudField(data.termDates, data.termDatesJson, null);
+                const nextLessonPlans = parseCloudField(data.lessonPlans, data.lessonPlansJson, null);
+                const nextOverrides = parseCloudField(data.overrides, data.overridesJson, null);
+
+                if (Array.isArray(nextProjects) && nextProjects.length > 0) projects = nextProjects;
+                if (Array.isArray(nextItems)) items = nextItems;
+                if (nextDayNotes && typeof nextDayNotes === 'object') dayNotes = nextDayNotes;
+                if (nextTimetable && typeof nextTimetable === 'object') timetable = nextTimetable;
+                if (nextTermDates && typeof nextTermDates === 'object') termDates = nextTermDates;
+                if (nextLessonPlans && typeof nextLessonPlans === 'object') lessonPlans = nextLessonPlans;
+                if (nextOverrides && typeof nextOverrides === 'object') scheduleOverrides = nextOverrides;
+
                 normalizeProjectsAndItems();
-                localStorage.setItem('smart_school_projects', JSON.stringify(projects));
-                localStorage.setItem('smart_school_items', JSON.stringify(items));
-                localStorage.setItem('smart_school_day_notes', JSON.stringify(dayNotes));
-                localStorage.setItem('smart_school_timetable', JSON.stringify(timetable));
-                localStorage.setItem('smart_school_terms', JSON.stringify(termDates));
-                localStorage.setItem('smart_school_lesson_plans', JSON.stringify(lessonPlans));
-                localStorage.setItem('smart_school_overrides', JSON.stringify(scheduleOverrides));
+                persistToLocalStorage();
                 renderAll();
             } finally {
                 isRemoteApplying = false;
@@ -852,6 +933,7 @@
         async function initCloudSync(roomIdToConnect) {
             if (!db || !auth) return;
             syncRoomId = roomIdToConnect.trim() || 'default-teacher-room';
+            localStorage.setItem('smart_teacher_room_id', syncRoomId);
             localStorage.setItem('smart_school_sync_room', syncRoomId);
             document.getElementById('sync-room-id-input').value = syncRoomId;
 
@@ -862,6 +944,7 @@
                 if (unsubscribeRoom) unsubscribeRoom();
                 const roomRef = doc(db, 'sharedWorkspaces', syncRoomId);
                 unsubscribeRoom = onSnapshot(roomRef, (snap) => {
+                    hasInitialCloudSynced = true;
                     document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-500';
                     document.getElementById('sync-status-label').textContent = '☁️ 同期中';
                     document.getElementById('sync-detail-status').textContent = `接続中ルーム: ${syncRoomId}`;
@@ -869,10 +952,12 @@
                         applyCloudPayload(snap.data());
                     }
                 }, (err) => {
+                    hasInitialCloudSynced = true;
                     document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-amber-500';
                     document.getElementById('sync-detail-status').textContent = 'オフライン（ローカル保存中）';
                 });
             } catch (err) {
+                hasInitialCloudSynced = true;
                 console.warn('Sync auth failed:', err);
             }
         }
@@ -1902,6 +1987,7 @@
             }
         });
         document.getElementById('force-push-btn').addEventListener('click', async () => {
+            hasInitialCloudSynced = true;
             await saveData();
             showToast('現在のデータをクラウドへ送信しました', 'success');
         });
