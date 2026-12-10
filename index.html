@@ -273,6 +273,9 @@
                         <button type="button" data-preset="month" class="lesson-range-preset px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-indigo-50 hover:border-indigo-300 font-bold text-slate-700">今月</button>
                     </div>
                     <div class="flex items-center gap-1.5 ml-auto flex-wrap">
+                        <button type="button" id="toggle-past-lesson-memos-btn" class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-900 font-extrabold text-xs transition">
+                            📂 過去の全メモ履歴を見る
+                        </button>
                         <input type="date" id="lesson-range-start" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-xs">
                         <span class="text-slate-400 font-bold">〜</span>
                         <input type="date" id="lesson-range-end" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-xs">
@@ -485,7 +488,8 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2 text-xs">
-                <button type="button" id="handover-mode-all" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white font-bold">すべて出力（予定・仕事・メモ）</button>
+                <button type="button" id="handover-mode-all" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white font-bold">すべて出力（予定・仕事・メモ・授業）</button>
+                <button type="button" id="handover-mode-lessons" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold">📚 1年間の授業記録</button>
                 <button type="button" id="handover-mode-insights" class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 font-bold">💡 気づき・所感のみ抽出</button>
                 <button type="button" id="copy-handover-btn" class="ml-auto px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold">📋 コピー</button>
             </div>
@@ -727,6 +731,8 @@
         let terms = { term1Start: '', term1End: '', term2Start: '', term2End: '', term3Start: '', term3End: '' };
         let dayMemos = {}; // { 'YYYY-MM-DD': { admin: '', insight: '' } }
         let lessonPlans = {};
+        let lessonSubjectOrder = [];
+        let showAllPastLessonMemos = false;
         let syncRoomId = localStorage.getItem(STORAGE_KEYS.syncRoom) || '';
         let passcodeHash = localStorage.getItem(STORAGE_KEYS.passcodeHash) || '';
         let isAppUnlocked = false;
@@ -809,6 +815,9 @@
                 const rawPlans = localStorage.getItem(STORAGE_KEYS.lessonPlans);
                 if (rawPlans) lessonPlans = JSON.parse(rawPlans) || {};
 
+                const rawSubjOrder = localStorage.getItem('smart_teacher_lesson_subj_order_v1');
+                if (rawSubjOrder) lessonSubjectOrder = JSON.parse(rawSubjOrder) || [];
+
                 // 旧バージョンのキーが残っている場合の自動救出
                 if (Object.keys(timetable).length === 0) {
                     for (let i = 0; i < localStorage.length; i++) {
@@ -848,6 +857,7 @@
                 localStorage.setItem(STORAGE_KEYS.terms, JSON.stringify(terms));
                 localStorage.setItem(STORAGE_KEYS.dayMemos, JSON.stringify(dayMemos));
                 localStorage.setItem(STORAGE_KEYS.lessonPlans, JSON.stringify(lessonPlans));
+                localStorage.setItem('smart_teacher_lesson_subj_order_v1', JSON.stringify(lessonSubjectOrder));
                 saveTimetableSnapshot();
             } catch (e) {
                 console.error("Local save error:", e);
@@ -886,6 +896,7 @@
                 terms: terms,
                 dayMemos: dayMemos,
                 lessonPlans: lessonPlans,
+                lessonSubjectOrder: lessonSubjectOrder,
                 passcodeHash: passcodeHash,
                 updatedAt: Date.now()
             };
@@ -925,6 +936,7 @@
                 try { dayMemos = normalizeDayMemos(JSON.parse(parsed.dayMemosJson)); } catch (e) {}
             }
             if (parsed.lessonPlans) lessonPlans = parsed.lessonPlans;
+            if (Array.isArray(parsed.lessonSubjectOrder)) lessonSubjectOrder = parsed.lessonSubjectOrder;
             return true;
         }
 
@@ -1489,34 +1501,41 @@
 
         // ==================== 6. 授業・進度ビュー ====================
         function countLessonsInRange(subj, startStr, endStr) {
-            if (!startStr || !endStr || startStr > endStr) return { total: 0, dates: [] };
+            if (!startStr || !endStr || startStr > endStr) return { total: 0, sessions: [] };
             const [sy, sm, sd] = startStr.split('-').map(Number);
             const [ey, em, ed] = endStr.split('-').map(Number);
             const cur = new Date(sy, sm - 1, sd);
             const end = new Date(ey, em - 1, ed);
+            const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
             let total = 0;
-            const dates = [];
+            const sessions = [];
 
             while (cur <= end) {
                 const dStr = toDateStr(cur);
                 const dow = cur.getDay();
                 const holiday = getJapaneseHolidayName(dStr);
                 if (dow >= 1 && dow <= 5 && !holiday) {
-                    let dayCount = 0;
+                    const periods = [];
                     for (let p = 1; p <= 7; p++) {
                         const ovKey = `${dStr}_${p}`;
                         const base = (timetable[`${dow}-${p}`] || '').trim();
                         const effective = timetableOverrides[ovKey] !== undefined ? timetableOverrides[ovKey].trim() : base;
-                        if (effective === subj) dayCount++;
+                        if (effective === subj) {
+                            total++;
+                            periods.push(`${p}限`);
+                        }
                     }
-                    if (dayCount > 0) {
-                        total += dayCount;
-                        dates.push(`${dStr.slice(5).replace('-', '/')}(${dayCount})`);
+                    if (periods.length > 0) {
+                        sessions.push({
+                            date: dStr,
+                            label: `${Number(dStr.slice(5, 7))}/${Number(dStr.slice(8, 10))}(${dowNames[dow]}) ${periods.join('・')}`,
+                            count: periods.length
+                        });
                     }
                 }
                 cur.setDate(cur.getDate() + 1);
             }
-            return { total, dates };
+            return { total, sessions };
         }
 
         function ensureLessonRangeInitialized() {
@@ -1551,7 +1570,14 @@
             const subjectsSet = new Set();
             Object.values(timetable).forEach(v => { if (v && v.trim()) subjectsSet.add(v.trim()); });
             Object.values(timetableOverrides).forEach(v => { if (v && v.trim()) subjectsSet.add(v.trim()); });
-            const subjects = Array.from(subjectsSet);
+            const rawSubjects = Array.from(subjectsSet);
+
+            // 保存された教科順を反映し、新規教科は末尾に追加
+            lessonSubjectOrder = lessonSubjectOrder.filter(s => subjectsSet.has(s));
+            rawSubjects.forEach(s => {
+                if (!lessonSubjectOrder.includes(s)) lessonSubjectOrder.push(s);
+            });
+            const subjects = lessonSubjectOrder;
 
             if (subjects.length === 0) {
                 container.innerHTML = `
@@ -1563,41 +1589,120 @@
                 return;
             }
 
-            let html = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">`;
-            subjects.forEach(subj => {
+            let html = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 items-start">`;
+            subjects.forEach((subj, sIdx) => {
                 let weeklyCount = 0;
                 Object.values(timetable).forEach(v => { if (v && v.trim() === subj) weeklyCount++; });
                 const rangeStats = countLessonsInRange(subj, startStr, endStr);
                 const planData = typeof lessonPlans[subj] === 'string'
-                    ? { plan: lessonPlans[subj], memo: '' }
-                    : (lessonPlans[subj] || { plan: '', memo: '' });
+                    ? { plan: lessonPlans[subj], memo: '', dateMemos: {}, testDates: {} }
+                    : { plan: '', memo: '', dateMemos: {}, testDates: {}, ...(lessonPlans[subj] || {}) };
+                const dateMemos = planData.dateMemos || {};
+                const testDates = planData.testDates || {};
+
+                const ROW_COLORS = {
+                    none:    { row: 'bg-white border-slate-200', input: 'border-slate-200 bg-slate-50/60 focus:bg-white focus:ring-indigo-400', dot: 'bg-slate-200', title: '色なし（クリックで色変更）' },
+                    rose:    { row: 'bg-rose-50 border-rose-300', input: 'border-rose-300 bg-white text-rose-950 font-bold focus:ring-rose-400', dot: 'bg-rose-500', title: 'ピンク（テストなど）' },
+                    amber:   { row: 'bg-amber-50 border-amber-300', input: 'border-amber-300 bg-white text-amber-950 font-bold focus:ring-amber-400', dot: 'bg-amber-500', title: 'アンバー（検定・提出など）' },
+                    sky:     { row: 'bg-sky-50 border-sky-300', input: 'border-sky-300 bg-white text-sky-950 font-bold focus:ring-sky-400', dot: 'bg-sky-500', title: 'スカイ（プレゼン・発表など）' },
+                    emerald: { row: 'bg-emerald-50 border-emerald-300', input: 'border-emerald-300 bg-white text-emerald-950 font-bold focus:ring-emerald-400', dot: 'bg-emerald-500', title: 'エメラルド（特別授業など）' }
+                };
+
+                const getRowColorKey = (dStr) => {
+                    const v = testDates[dStr];
+                    if (v === true) return 'rose';
+                    if (typeof v === 'string' && ROW_COLORS[v]) return v;
+                    return 'none';
+                };
+
+                // 表示対象リスト（通常は指定期間の授業日、履歴モード時は過去の全メモ＋色付け日も含めて統合）
+                let displaySessions = [...rangeStats.sessions];
+                if (showAllPastLessonMemos) {
+                    const existingDates = new Set(displaySessions.map(s => s.date));
+                    const extraDates = new Set([...Object.keys(dateMemos), ...Object.keys(testDates)]);
+                    const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+                    extraDates.forEach(dStr => {
+                        if (!existingDates.has(dStr) && (dateMemos[dStr] || testDates[dStr])) {
+                            const [yy, mm, dd] = dStr.split('-').map(Number);
+                            const dw = new Date(yy, mm - 1, dd).getDay();
+                            displaySessions.push({
+                                date: dStr,
+                                label: `${yy}/${mm}/${dd}(${dowNames[dw]})`,
+                                count: 1,
+                                isPastArchive: true
+                            });
+                        }
+                    });
+                    displaySessions.sort((a, b) => a.date.localeCompare(b.date));
+                }
+
+                let cumCount = 0;
+                let nextLessonMarked = false;
+                const sessionsHtml = displaySessions.length > 0
+                    ? displaySessions.map(sess => {
+                        let noLabel = '記録';
+                        if (!sess.isPastArchive) {
+                            const startNo = cumCount + 1;
+                            cumCount += sess.count;
+                            noLabel = sess.count > 1 ? `第${startNo}〜${cumCount}回` : `第${startNo}回`;
+                        }
+                        const dMemo = dateMemos[sess.date] || '';
+                        const colorKey = getRowColorKey(sess.date);
+                        const colorDef = ROW_COLORS[colorKey];
+                        const isTodaySess = sess.date === todayStr;
+                        const isNextTarget = !nextLessonMarked && sess.date >= todayStr;
+                        if (isNextTarget) nextLessonMarked = true;
+
+                        const rowBg = colorKey !== 'none'
+                            ? colorDef.row
+                            : (isTodaySess ? 'bg-indigo-50/80 border-indigo-300' : (sess.isPastArchive ? 'bg-amber-50/40 border-amber-200' : colorDef.row));
+
+                        return `
+                            <div ${isNextTarget ? 'data-next-lesson="true"' : ''} class="flex items-center gap-1.5 p-1.5 rounded-xl border ${rowBg}">
+                                <div class="w-24 shrink-0">
+                                    <div class="text-[10px] font-extrabold ${isTodaySess ? 'text-indigo-700' : 'text-slate-500'}">${noLabel}</div>
+                                    <div class="text-[10px] font-bold text-slate-800 truncate">${sess.label}</div>
+                                </div>
+                                <input type="text" data-subj="${subj}" data-date="${sess.date}" value="${dMemo.replace(/"/g, '&quot;')}"
+                                    placeholder="進度・メモ..."
+                                    class="lesson-date-memo-input flex-1 min-w-0 px-2 py-1 rounded-lg border ${colorDef.input} text-xs focus:outline-none focus:ring-1">
+                                <button type="button" data-subj="${subj}" data-date="${sess.date}" title="${colorDef.title}"
+                                    class="lesson-test-toggle-btn shrink-0 w-5 h-5 rounded-full border border-slate-300 bg-white flex items-center justify-center hover:scale-110 transition">
+                                    <span class="w-3 h-3 rounded-full ${colorDef.dot}"></span>
+                                </button>
+                            </div>
+                        `;
+                    }).join('')
+                    : `<div class="text-xs text-slate-400 text-center py-3 bg-white rounded-xl border border-slate-200">指定期間内に授業なし</div>`;
 
                 html += `
-                    <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3 flex flex-col">
-                        <div class="flex items-center justify-between gap-2 border-b border-slate-200/70 pb-2">
-                            <h4 class="font-extrabold text-sm text-slate-900">📘 ${subj}</h4>
-                            <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold">週 ${weeklyCount} コマ</span>
-                        </div>
-
-                        <div class="bg-indigo-50/90 border border-indigo-200 rounded-xl p-2.5 flex items-center justify-between">
-                            <div>
-                                <div class="text-[10px] font-bold text-indigo-700">指定期間内の実施コマ数</div>
-                                <div class="text-[10px] text-indigo-500">${startStr ? startStr.slice(5).replace('-', '/') : '--'} 〜 ${endStr ? endStr.slice(5).replace('-', '/') : '--'}</div>
+                    <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-2.5 flex flex-col min-w-0">
+                        <div class="flex items-center justify-between gap-1.5 border-b border-slate-200/70 pb-2">
+                            <div class="flex items-center gap-1 min-w-0">
+                                <div class="flex items-center gap-0.5 shrink-0">
+                                    <button type="button" data-sidx="${sIdx}" class="lesson-move-left-btn px-1 py-0.5 rounded bg-white border border-slate-200 hover:bg-indigo-100 text-[10px] font-bold text-slate-600 hover:text-indigo-700 disabled:opacity-30" ${sIdx === 0 ? 'disabled' : ''} title="左へ移動">◀</button>
+                                    <button type="button" data-sidx="${sIdx}" class="lesson-move-right-btn px-1 py-0.5 rounded bg-white border border-slate-200 hover:bg-indigo-100 text-[10px] font-bold text-slate-600 hover:text-indigo-700 disabled:opacity-30" ${sIdx === subjects.length - 1 ? 'disabled' : ''} title="右へ移動">▶</button>
+                                </div>
+                                <h4 class="font-extrabold text-sm text-slate-900 truncate">📘 ${subj}</h4>
                             </div>
-                            <div class="text-right">
-                                <span class="text-xl font-black text-indigo-700">${rangeStats.total}</span>
-                                <span class="text-xs font-bold text-indigo-700">コマ</span>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <span class="px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">週${weeklyCount}</span>
+                                <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold">計${rangeStats.total}</span>
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">🎯 単元・進度計画</label>
-                            <textarea data-subj="${subj}" data-field="plan" rows="2" placeholder="例：1学期末までに第3章まで完了予定" class="lesson-plan-input w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400">${planData.plan || ''}</textarea>
+                            <input type="text" data-subj="${subj}" data-field="plan" value="${(planData.plan || '').replace(/"/g, '&quot;')}" placeholder="🎯 全体の単元・進度計画..." class="lesson-plan-input w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400">
                         </div>
 
-                        <div>
-                            <label class="block text-[11px] font-bold text-amber-800 mb-1">📝 授業ごとのメモ（進捗・連絡・次回の準備）</label>
-                            <textarea data-subj="${subj}" data-field="memo" rows="3" placeholder="例：3/10 プリントNo.4まで終了。次回小テスト実施" class="lesson-plan-input w-full p-2.5 rounded-xl border border-amber-200 bg-amber-50/30 focus:bg-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-400">${planData.memo || ''}</textarea>
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between text-[10px] font-extrabold text-slate-600">
+                                <span>📅 ${showAllPastLessonMemos ? '過去の全履歴＋期間内メモ' : `授業日別メモ（${startStr ? startStr.slice(5).replace('-', '/') : '--'}〜${endStr ? endStr.slice(5).replace('-', '/') : '--'}）`}</span>
+                                <span class="text-[9px] text-slate-400">上へスクロールで過去分</span>
+                            </div>
+                            <div class="lesson-sessions-scroll space-y-1 max-h-[260px] overflow-y-auto pr-0.5">
+                                ${sessionsHtml}
+                            </div>
                         </div>
                     </div>
                 `;
@@ -1605,17 +1710,86 @@
             html += `</div>`;
             container.innerHTML = html;
 
-            container.querySelectorAll('.lesson-plan-input').forEach(ta => {
-                ta.addEventListener('change', (e) => {
-                    const subj = e.target.dataset.subj;
-                    const field = e.target.dataset.field;
+            // 各教科のスクロール先頭を次回（今日以降）の授業日に合わせる
+            container.querySelectorAll('.lesson-sessions-scroll').forEach(scrollBox => {
+                const nextEl = scrollBox.querySelector('[data-next-lesson="true"]');
+                if (nextEl) {
+                    scrollBox.scrollTop = Math.max(0, nextEl.offsetTop - scrollBox.offsetTop);
+                } else {
+                    scrollBox.scrollTop = scrollBox.scrollHeight;
+                }
+            });
+
+            container.querySelectorAll('.lesson-test-toggle-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const subj = e.currentTarget.dataset.subj;
+                    const dStr = e.currentTarget.dataset.date;
                     const curObj = typeof lessonPlans[subj] === 'string'
-                        ? { plan: lessonPlans[subj], memo: '' }
-                        : (lessonPlans[subj] || { plan: '', memo: '' });
-                    curObj[field] = e.target.value;
+                        ? { plan: lessonPlans[subj], memo: '', dateMemos: {}, testDates: {} }
+                        : { plan: '', memo: '', dateMemos: {}, testDates: {}, ...(lessonPlans[subj] || {}) };
+                    if (!curObj.testDates) curObj.testDates = {};
+                    const order = ['none', 'rose', 'amber', 'sky', 'emerald'];
+                    const rawCur = curObj.testDates[dStr];
+                    const curKey = rawCur === true ? 'rose' : (order.includes(rawCur) ? rawCur : 'none');
+                    const nextKey = order[(order.indexOf(curKey) + 1) % order.length];
+                    if (nextKey === 'none') delete curObj.testDates[dStr];
+                    else curObj.testDates[dStr] = nextKey;
                     lessonPlans[subj] = curObj;
                     saveAllState();
-                    showToast('授業メモ・進度を保存しました', 'success');
+                    renderLessonsView();
+                });
+            });
+
+            container.querySelectorAll('.lesson-move-left-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = Number(e.currentTarget.dataset.sidx);
+                    if (idx > 0) {
+                        [lessonSubjectOrder[idx - 1], lessonSubjectOrder[idx]] = [lessonSubjectOrder[idx], lessonSubjectOrder[idx - 1]];
+                        saveAllState();
+                        renderLessonsView();
+                    }
+                });
+            });
+
+            container.querySelectorAll('.lesson-move-right-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = Number(e.currentTarget.dataset.sidx);
+                    if (idx < lessonSubjectOrder.length - 1) {
+                        [lessonSubjectOrder[idx], lessonSubjectOrder[idx + 1]] = [lessonSubjectOrder[idx + 1], lessonSubjectOrder[idx]];
+                        saveAllState();
+                        renderLessonsView();
+                    }
+                });
+            });
+
+            container.querySelectorAll('.lesson-plan-input').forEach(inp => {
+                inp.addEventListener('change', (e) => {
+                    const subj = e.target.dataset.subj;
+                    const curObj = typeof lessonPlans[subj] === 'string'
+                        ? { plan: lessonPlans[subj], memo: '', dateMemos: {} }
+                        : { plan: '', memo: '', dateMemos: {}, ...(lessonPlans[subj] || {}) };
+                    curObj.plan = e.target.value;
+                    lessonPlans[subj] = curObj;
+                    saveAllState();
+                    showToast('全体の進度計画を保存しました', 'success');
+                });
+            });
+
+            container.querySelectorAll('.lesson-date-memo-input').forEach(inp => {
+                inp.addEventListener('change', (e) => {
+                    const subj = e.target.dataset.subj;
+                    const dStr = e.target.dataset.date;
+                    const curObj = typeof lessonPlans[subj] === 'string'
+                        ? { plan: lessonPlans[subj], memo: '', dateMemos: {} }
+                        : { plan: '', memo: '', dateMemos: {}, ...(lessonPlans[subj] || {}) };
+                    if (!curObj.dateMemos) curObj.dateMemos = {};
+                    const val = e.target.value.trim();
+                    if (val) curObj.dateMemos[dStr] = val;
+                    else delete curObj.dateMemos[dStr];
+                    lessonPlans[subj] = curObj;
+                    saveAllState();
+                    renderLessonsView();
+                    showToast(`${dStr.slice(5).replace('-', '/')} の授業メモを保存しました`, 'success');
                 });
             });
         }
@@ -1968,8 +2142,52 @@
         });
 
         // 引継ぎ資料生成（1行＝1項目構造化）
-        function generateHandoverText(insightsOnly = false) {
+        function generateHandoverText(mode = 'all') {
             const lines = [];
+            const COLOR_LABELS = {
+                rose: '重要・テスト',
+                amber: '検定・提出',
+                sky: '発表・プレゼン',
+                emerald: '特別授業'
+            };
+
+            const appendLessonReviewLines = () => {
+                const subjKeys = new Set([
+                    ...lessonSubjectOrder,
+                    ...Object.keys(lessonPlans)
+                ]);
+                subjKeys.forEach(subj => {
+                    const raw = lessonPlans[subj];
+                    if (!raw) return;
+                    const planObj = typeof raw === 'string'
+                        ? { plan: raw, dateMemos: {}, testDates: {} }
+                        : { plan: '', dateMemos: {}, testDates: {}, ...raw };
+                    const dateMemos = planObj.dateMemos || {};
+                    const testDates = planObj.testDates || {};
+                    const allRecordDates = Array.from(new Set([...Object.keys(dateMemos), ...Object.keys(testDates)])).sort();
+
+                    if (planObj.plan && planObj.plan.trim()) {
+                        lines.push(`- [年間計画] 【授業：${subj}】 ${planObj.plan.trim()}`);
+                    }
+                    allRecordDates.forEach((dStr, idx) => {
+                        const memoTxt = (dateMemos[dStr] || '').trim();
+                        const cRaw = testDates[dStr];
+                        const cKey = cRaw === true ? 'rose' : (typeof cRaw === 'string' ? cRaw : '');
+                        if (!memoTxt && !cKey) return;
+                        const tag = cKey && COLOR_LABELS[cKey] ? `（★${COLOR_LABELS[cKey]}）` : '';
+                        lines.push(`- [${dStr}] 【授業：${subj} 第${idx + 1}回記録】 ${memoTxt || '（実施記録）'}${tag}`);
+                    });
+                });
+            };
+
+            if (mode === 'lessons') {
+                appendLessonReviewLines();
+                document.getElementById('handover-output-text').value = lines.length > 0
+                    ? lines.join('\n')
+                    : '授業・進度の記録がまだありません。';
+                return;
+            }
+
             const allDates = new Set([
                 ...Object.keys(dayMemos),
                 ...items.map(i => i.date)
@@ -1980,7 +2198,7 @@
                 const m = dayMemos[dStr] || { admin: '', insight: '' };
                 const dayEvents = items.filter(it => it.date === dStr);
 
-                if (insightsOnly) {
+                if (mode === 'insights') {
                     const insightLines = (m.insight || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
                     insightLines.forEach(line => {
                         lines.push(`- [${dStr}] 【気づき・所感】 ${line}`);
@@ -2002,6 +2220,10 @@
                     });
                 }
             });
+
+            if (mode === 'all') {
+                appendLessonReviewLines();
+            }
 
             document.getElementById('handover-output-text').value = lines.length > 0
                 ? lines.join('\n')
@@ -2114,6 +2336,14 @@
         });
 
         // 授業・進度：期間変更＆プリセットボタン
+        document.getElementById('toggle-past-lesson-memos-btn')?.addEventListener('click', (e) => {
+            showAllPastLessonMemos = !showAllPastLessonMemos;
+            e.currentTarget.className = showAllPastLessonMemos
+                ? 'px-2.5 py-1 rounded-lg bg-amber-600 border border-amber-600 text-white font-extrabold text-xs transition'
+                : 'px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-900 font-extrabold text-xs transition';
+            e.currentTarget.textContent = showAllPastLessonMemos ? '📂 過去の全メモ表示中（戻す）' : '📂 過去の全メモ履歴を見る';
+            renderLessonsView();
+        });
         ['lesson-range-start', 'lesson-range-end'].forEach(id => {
             document.getElementById(id)?.addEventListener('change', renderLessonsView);
         });
@@ -2144,11 +2374,12 @@
 
         // 引継ぎ資料モーダル
         document.getElementById('open-handover-btn').addEventListener('click', () => {
-            generateHandoverText(false);
+            generateHandoverText('all');
             document.getElementById('handover-modal').classList.remove('hidden');
         });
-        document.getElementById('handover-mode-all').addEventListener('click', () => generateHandoverText(false));
-        document.getElementById('handover-mode-insights').addEventListener('click', () => generateHandoverText(true));
+        document.getElementById('handover-mode-all').addEventListener('click', () => generateHandoverText('all'));
+        document.getElementById('handover-mode-lessons').addEventListener('click', () => generateHandoverText('lessons'));
+        document.getElementById('handover-mode-insights').addEventListener('click', () => generateHandoverText('insights'));
         document.getElementById('copy-handover-btn').addEventListener('click', () => {
             const ta = document.getElementById('handover-output-text');
             ta.select();
