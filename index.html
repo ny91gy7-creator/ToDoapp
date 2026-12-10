@@ -234,8 +234,8 @@
 
                     <!-- その日のタスク・予定一覧 -->
                     <div class="space-y-1.5">
-                        <h4 class="text-[11px] font-bold text-slate-500">予定・締切</h4>
-                        <div id="selected-day-tasks" class="space-y-1.5"></div>
+                        <h4 class="text-[11px] font-bold text-slate-500">締切・予定</h4>
+                        <div id="selected-day-tasks" class="space-y-2"></div>
                     </div>
 
                     <!-- その日専用の2種類の自由メモ書き欄（事務連絡 / 気づき・所感） -->
@@ -244,16 +244,16 @@
                             <span class="text-[11px] font-bold text-slate-500">日別メモ</span>
                             <span id="selected-day-memo-status" class="text-[10px] font-normal text-slate-400"></span>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="flex flex-col gap-2">
                             <div>
                                 <label for="selected-day-admin-memo-input" class="block text-[10px] font-bold text-sky-800 mb-1">
-                                    📌 事務連絡メモ
+                                    📌 事務連絡メモ（1行1項目で書くと引継ぎ分析しやすくなります）
                                 </label>
                                 <textarea id="selected-day-admin-memo-input" rows="2" placeholder="連絡事項・決裁・場所など..." class="w-full rounded-xl border border-sky-200/90 bg-sky-50/40 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-sky-400 focus:bg-white transition"></textarea>
                             </div>
                             <div>
                                 <label for="selected-day-reflection-memo-input" class="block text-[10px] font-bold text-amber-800 mb-1">
-                                    💡 気づき・所感メモ
+                                    💡 気づき・所感メモ（1行1項目で書くと引継ぎ分析しやすくなります）
                                 </label>
                                 <textarea id="selected-day-reflection-memo-input" rows="2" placeholder="振り返り・工夫点・申し送り..." class="w-full rounded-xl border border-amber-200/90 bg-amber-50/40 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-amber-400 focus:bg-white transition"></textarea>
                             </div>
@@ -1996,12 +1996,7 @@
                     const style = COLOR_STYLES[p.color] || COLOR_STYLES.blue;
                     return `<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full ${style.dot}"></span>${escapeHtml(p.name)}</span>`;
                 }).join('');
-                legendBar.innerHTML = `
-                    <span class="inline-flex items-center gap-1"><span class="px-1 rounded bg-blue-600 text-white font-bold">予定</span> 塗潰</span>
-                    <span class="inline-flex items-center gap-1"><span class="px-1 rounded bg-white border-l-2 border-blue-600 border border-slate-300 text-blue-800 font-bold">仕事</span> 白抜</span>
-                    <span class="text-slate-300">|</span>
-                    ${pjLegends}
-                `;
+                legendBar.innerHTML = pjLegends;
             }
         }
 
@@ -2160,6 +2155,7 @@
                 const dayItems = items
                     .filter(i => {
                         if (i.date !== dateStr) return false;
+                        if (i.type !== 'event') return false;
                         if (selectedProjectFilter !== 'all' && i.projectId !== selectedProjectFilter) return false;
                         if (selectedCategoryFilter === 'mustAttend' && !i.mustAttend) return false;
                         if (selectedCategoryFilter === 'attendance' && !i.attendance) return false;
@@ -2201,13 +2197,12 @@
                     if (i.subtle) {
                         return `<div class="truncate text-[10px] leading-tight font-medium px-1 py-0.5 rounded bg-slate-100/90 text-slate-500 border border-slate-200/70 ${i.completed ? 'line-through opacity-50' : ''}" title="${escapeHtml(i.title)}">${leadMarkHtml}${escapeHtml(i.title)}</div>`;
                     }
-                    const badgeStyle = i.type === 'event' ? style.calEvent : style.calTask;
                     const highlightRing = i.mustAttend
                         ? 'ring-2 ring-red-500 shadow-xs'
                         : i.attendance
                         ? 'ring-1 ring-orange-400'
                         : '';
-                    return `<div class="truncate text-[10px] leading-tight font-bold px-1 py-0.5 rounded ${badgeStyle} ${highlightRing} ${i.completed ? 'line-through opacity-45' : ''}" title="${i.mustAttend ? '【絶対参加・時間固定】' : ''}${i.time ? i.time + ' ' : ''}${escapeHtml(i.title)}">${leadMarkHtml}${timePrefix}${escapeHtml(i.title)}</div>`;
+                    return `<div class="truncate text-[10px] leading-tight font-bold px-1 py-0.5 rounded ${style.calEvent} ${highlightRing} ${i.completed ? 'line-through opacity-45' : ''}" title="${i.mustAttend ? '【絶対参加・時間固定】' : ''}${i.time ? i.time + ' ' : ''}${escapeHtml(i.title)}">${leadMarkHtml}${timePrefix}${escapeHtml(i.title)}</div>`;
                 }).join('');
 
                 const cellBorderClass = isSelected
@@ -2332,24 +2327,51 @@
             ttContainer.innerHTML = regularSlotsHtml + extraSlotsHtml;
 
             const dayTasksContainer = document.getElementById('selected-day-tasks');
-            const dayItems = items.filter(i => i.date === selectedDateStr);
-            if (dayItems.length === 0) {
-                dayTasksContainer.innerHTML = `<p class="text-[11px] text-slate-400">この日に登録された予定・タスクはありません。</p>`;
+            const dayAllItems = items.filter(i => i.date === selectedDateStr);
+            const dayDeadlines = dayAllItems
+                .filter(i => i.type === 'task')
+                .sort((a, b) => (a.completed !== b.completed ? (a.completed ? 1 : -1) : (a.time || '99:99').localeCompare(b.time || '99:99')));
+            const dayEvents = dayAllItems
+                .filter(i => i.type === 'event')
+                .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+
+            if (dayDeadlines.length === 0 && dayEvents.length === 0) {
+                dayTasksContainer.innerHTML = `<p class="text-[11px] text-slate-400">この日に登録された締切・予定はありません。</p>`;
             } else {
-                dayTasksContainer.innerHTML = dayItems.map(i => {
+                const renderMiniRow = (i, kindBadge) => {
                     const style = getProjectColorStyle(i.projectId);
                     return `
-                        <div class="flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs ${i.completed ? 'opacity-50' : ''}">
+                        <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs ${i.completed ? 'opacity-50' : ''}">
                             <div class="flex items-center gap-2 min-w-0">
                                 <input type="checkbox" data-id="${i.id}" class="toggle-complete-cb rounded text-indigo-600 cursor-pointer" ${i.completed ? 'checked' : ''}>
                                 <span class="w-2 h-2 rounded-full shrink-0 ${style.dot}"></span>
+                                ${kindBadge}
+                                ${i.time ? `<span class="text-[11px] font-mono font-bold text-indigo-600 shrink-0">${escapeHtml(i.time)}</span>` : ''}
                                 <span class="font-bold truncate ${i.completed ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(i.title)}</span>
-                                ${i.time ? `<span class="text-[10px] font-mono text-slate-400 shrink-0">${escapeHtml(i.time)}</span>` : ''}
                             </div>
                             <button data-id="${i.id}" class="edit-item-btn text-indigo-600 hover:underline text-[11px] font-bold shrink-0 ml-2">編集</button>
                         </div>
                     `;
-                }).join('');
+                };
+
+                let sectionsHtml = '';
+                if (dayDeadlines.length > 0) {
+                    sectionsHtml += `
+                        <div class="space-y-1">
+                            <span class="text-[10px] font-bold text-amber-800 block">✅ 締切（仕事）</span>
+                            ${dayDeadlines.map(i => renderMiniRow(i, '<span class="px-1.5 py-0.2 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold shrink-0">締切</span>')).join('')}
+                        </div>
+                    `;
+                }
+                if (dayEvents.length > 0) {
+                    sectionsHtml += `
+                        <div class="space-y-1">
+                            <span class="text-[10px] font-bold text-indigo-800 block">📅 予定（時間順）</span>
+                            ${dayEvents.map(i => renderMiniRow(i, '')).join('')}
+                        </div>
+                    `;
+                }
+                dayTasksContainer.innerHTML = sectionsHtml;
                 attachTaskCardListeners(dayTasksContainer);
             }
 
@@ -2367,6 +2389,30 @@
                 dayMemoStatus.textContent = (normMemo.admin.trim() || normMemo.reflection.trim()) ? '保存済み' : '';
             }
         }
+
+        // 日別メモ自動保存リスナー（事務連絡 / 気づき・所感）
+        let dayMemoSaveTimer = null;
+        function handleDayMemoInput() {
+            const adminVal = document.getElementById('selected-day-admin-memo-input')?.value || '';
+            const reflectionVal = document.getElementById('selected-day-reflection-memo-input')?.value || '';
+            const statusEl = document.getElementById('selected-day-memo-status');
+            if (statusEl) statusEl.textContent = '保存中...';
+
+            if (!adminVal.trim() && !reflectionVal.trim()) {
+                delete dayMemos[selectedDateStr];
+            } else {
+                dayMemos[selectedDateStr] = { admin: adminVal, reflection: reflectionVal };
+            }
+
+            clearTimeout(dayMemoSaveTimer);
+            dayMemoSaveTimer = setTimeout(() => {
+                saveData();
+                renderCalendar();
+                if (statusEl) statusEl.textContent = (adminVal.trim() || reflectionVal.trim()) ? '保存済み' : '';
+            }, 400);
+        }
+        document.getElementById('selected-day-admin-memo-input')?.addEventListener('input', handleDayMemoInput);
+        document.getElementById('selected-day-reflection-memo-input')?.addEventListener('input', handleDayMemoInput);
 
         document.getElementById('view-split-btn').addEventListener('click', () => { currentPcView = 'split'; updateViewVisibility(); });
         document.getElementById('view-board-btn').addEventListener('click', () => { currentPcView = 'board'; updateViewVisibility(); });
@@ -2971,33 +3017,45 @@ ${rawText}`;
         document.getElementById('close-student-notice-footer-btn').addEventListener('click', () => document.getElementById('student-notice-modal').classList.add('hidden'));
 
         function generateHandoverDraft(formatted = false, mode = 'all') {
-            if (mode === 'reflectionOnly') {
-                let refOut = `# 💡 気づき・所感・来年度への改善メモ一覧（作成日: ${todayStr}）\n\n`;
-                const memoDates = Object.keys(dayMemos).sort();
-                let count = 0;
-                memoDates.forEach(dStr => {
-                    const m = getNormalizedDayMemo(dStr);
-                    if (m.reflection.trim()) {
-                        const parts = dStr.split('-').map(Number);
-                        const dObj = new Date(parts[0], parts[1] - 1, parts[2]);
-                        const dow = DAY_NAMES[dObj.getDay()];
-                        refOut += `### 📅 ${dStr} (${dow})\n`;
-                        refOut += `- 💡 気づき・所感: ${m.reflection.trim().replace(/\n/g, '\n  ')}\n`;
-                        if (m.admin.trim()) {
-                            refOut += `- 📌 関連する事務連絡: ${m.admin.trim().replace(/\n/g, '\n  ')}\n`;
-                        }
-                        refOut += `\n`;
-                        count++;
-                    }
+            const splitLinesToEntries = (rawText) => {
+                return String(rawText || '')
+                    .split(/\r?\n/)
+                    .map(line => line.replace(/^[・\-\*●■▪︎\s]+/, '').trim())
+                    .filter(Boolean);
+            };
+
+            const memoDates = Object.keys(dayMemos).filter(d => hasAnyDayMemo(d)).sort();
+            const allMemoRecords = [];
+            memoDates.forEach(dStr => {
+                const m = getNormalizedDayMemo(dStr);
+                const parts = dStr.split('-').map(Number);
+                const dObj = new Date(parts[0], parts[1] - 1, parts[2]);
+                const dow = DAY_NAMES[dObj.getDay()];
+                const relatedEvents = items.filter(i => i.date === dStr && !i.subtle).map(i => i.title).slice(0, 2).join('・');
+
+                splitLinesToEntries(m.admin).forEach(entry => {
+                    allMemoRecords.push({ date: dStr, dow, kind: '事務連絡', text: entry, context: relatedEvents });
                 });
-                if (count === 0) {
-                    refOut += `現在、「💡 気づき・所感メモ」が記入されている日付はありません。\n`;
+                splitLinesToEntries(m.reflection).forEach(entry => {
+                    allMemoRecords.push({ date: dStr, dow, kind: '気づき・所感', text: entry, context: relatedEvents });
+                });
+            });
+
+            if (mode === 'reflectionOnly') {
+                const refRecords = allMemoRecords.filter(r => r.kind === '気づき・所感');
+                let refOut = `# 💡 気づき・所感・来年度への改善項目一覧（全${refRecords.length}件 / 作成日: ${todayStr}）\n\n`;
+                if (refRecords.length === 0) {
+                    refOut += `現在、「💡 気づき・所感メモ」が記入されている項目はありません。\n`;
+                } else {
+                    refRecords.forEach(r => {
+                        refOut += `- [${r.date}(${r.dow})] ${r.text}${r.context ? ` （関連: ${r.context}）` : ''}\n`;
+                    });
                 }
                 return refOut;
             }
 
             let out = formatted
-                ? `# 業務・授業 引き継ぎ資料（作成日: ${todayStr}）\n\nお疲れ様です。これまでの実施実績および今後の引き継ぎ事項・日々の記録をまとめました。\n\n`
+                ? `# 業務・授業 引き継ぎ資料（作成日: ${todayStr}）\n\nお疲れ様です。これまでの実施実績および今後の引き継ぎ事項・日々の記録項目をまとめました。\n\n`
                 : `# 領域別 実績・引き継ぎまとめ (${todayStr})\n\n`;
 
             projects.forEach(pj => {
@@ -3013,8 +3071,7 @@ ${rawText}`;
                     out += `- なし\n`;
                 } else {
                     done.forEach(i => {
-                        out += `- [${i.date || '日付なし'}] ${i.title}\n`;
-                        if (i.memo) out += `  > メモ: ${i.memo}\n`;
+                        out += `- [${i.date || '日付なし'}] ${i.title}${i.memo ? ` ｜備考: ${i.memo}` : ''}\n`;
                     });
                 }
 
@@ -3024,32 +3081,32 @@ ${rawText}`;
                 } else {
                     todo.forEach(i => {
                         const prio = (i.urgent && i.important) ? '【最優先】' : i.urgent ? '【緊急】' : '';
-                        out += `- ${prio}[${i.date || '期限未定'}${i.time ? ' ' + i.time : ''}] ${i.title}\n`;
-                        if (i.memo) out += `  > メモ: ${i.memo}\n`;
+                        out += `- ${prio}[${i.date || '期限未定'}${i.time ? ' ' + i.time : ''}] ${i.title}${i.memo ? ` ｜備考: ${i.memo}` : ''}\n`;
                     });
                 }
                 out += `\n`;
             });
 
-            // 日別の事務連絡メモ・気づき所感メモの統合出力
-            const memoDates = Object.keys(dayMemos).filter(d => hasAnyDayMemo(d)).sort();
-            if (memoDates.length > 0) {
-                out += `## 🗒️ 日別の事務連絡・気づき・所感記録 (${memoDates.length}日分)\n`;
-                memoDates.forEach(dStr => {
-                    const m = getNormalizedDayMemo(dStr);
-                    const parts = dStr.split('-').map(Number);
-                    const dObj = new Date(parts[0], parts[1] - 1, parts[2]);
-                    const dow = DAY_NAMES[dObj.getDay()];
-                    const dayEvs = items.filter(i => i.date === dStr && !i.subtle).map(i => i.title);
-                    out += `### 📅 ${dStr} (${dow})${dayEvs.length > 0 ? ` ─ ${dayEvs.slice(0, 3).join(' / ')}` : ''}\n`;
-                    if (m.admin.trim()) {
-                        out += `- 📌 事務連絡: ${m.admin.trim().replace(/\n/g, '\n  ')}\n`;
-                    }
-                    if (m.reflection.trim()) {
-                        out += `- 💡 気づき・所感: ${m.reflection.trim().replace(/\n/g, '\n  ')}\n`;
-                    }
+            // 1行（1トピック）を1項目として独立リスト化（分析・集計用）
+            if (allMemoRecords.length > 0) {
+                const adminRecords = allMemoRecords.filter(r => r.kind === '事務連絡');
+                const refRecords = allMemoRecords.filter(r => r.kind === '気づき・所感');
+
+                if (adminRecords.length > 0) {
+                    out += `## 📌 事務連絡・申し送り項目 (${adminRecords.length}件)\n`;
+                    adminRecords.forEach(r => {
+                        out += `- [${r.date}(${r.dow})] ${r.text}${r.context ? ` （関連: ${r.context}）` : ''}\n`;
+                    });
                     out += `\n`;
-                });
+                }
+
+                if (refRecords.length > 0) {
+                    out += `## 💡 気づき・所感・改善提案項目 (${refRecords.length}件)\n`;
+                    refRecords.forEach(r => {
+                        out += `- [${r.date}(${r.dow})] ${r.text}${r.context ? ` （関連: ${r.context}）` : ''}\n`;
+                    });
+                    out += `\n`;
+                }
             }
 
             return out;
