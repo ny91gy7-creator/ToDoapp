@@ -1334,10 +1334,19 @@
             const dayOv = dayScheduleOverrides[selectedDateStr] || { mode: 'normal', periods: {} };
             const curMode = dayOv.mode || 'normal';
 
+            // この日の変更状況チェック
+            let hasAnyPeriodOverride = false;
+            for (let p = 1; p <= 7; p++) {
+                if (timetableOverrides[`${selectedDateStr}_${p}`] !== undefined) {
+                    hasAnyPeriodOverride = true;
+                    break;
+                }
+            }
+
             let html = `
                 <div class="flex items-center justify-between gap-1.5 border-b border-slate-100 pb-2 flex-wrap">
                     <h3 class="text-xs font-extrabold text-slate-800">📚 ${m}/${d}(${dowNames[dow]}) の授業・時程</h3>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1.5 flex-wrap">
                         ${dow >= 1 && dow <= 5 ? `
                         <select id="day-schedule-mode-select" class="px-2 py-0.5 rounded-lg border text-[11px] font-extrabold cursor-pointer ${curMode === 'short' ? 'bg-amber-50 border-amber-300 text-amber-800' : (curMode === 'custom' ? 'bg-rose-50 border-rose-300 text-rose-700' : 'bg-slate-100 border-slate-200 text-slate-700')}">
                             <option value="normal" ${curMode === 'normal' ? 'selected' : ''}>🕒 通常（50分）</option>
@@ -1356,26 +1365,103 @@
                 return;
             }
 
+            // 終日変更バー（折りたたみ式・普段はスッキリ）
+            html += `
+                <div class="flex items-center justify-between gap-1 text-[11px]">
+                    <button type="button" id="toggle-all-day-change-btn" class="text-slate-600 hover:text-indigo-700 font-bold flex items-center gap-1">
+                        <span>🎌 終日変更・別曜日日課にする</span>
+                    </button>
+                    ${hasAnyPeriodOverride ? `<button type="button" id="reset-day-tt-overrides-btn" class="text-[10px] font-extrabold text-rose-600 hover:underline">変更をすべて元に戻す</button>` : ''}
+                </div>
+                <div id="all-day-change-panel" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1.5">
+                    <div class="flex items-center gap-1">
+                        <input type="text" id="all-day-event-name-inp" placeholder="行事名（例：体育祭、文化祭、代休）" class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] focus:outline-none focus:ring-1 focus:ring-indigo-400">
+                        <button type="button" id="apply-all-day-event-btn" class="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-extrabold shrink-0">終日適用</button>
+                    </div>
+                    <div class="flex items-center gap-1 text-[10px]">
+                        <span class="text-slate-500 font-bold shrink-0">別曜日日課:</span>
+                        <select id="apply-other-dow-select" class="flex-1 px-1.5 py-0.5 rounded border border-slate-200 bg-white font-bold text-slate-700">
+                            <option value="">曜日を選んで一括反映...</option>
+                            <option value="1">月曜日の時間割にする</option>
+                            <option value="2">火曜日の時間割にする</option>
+                            <option value="3">水曜日の時間割にする</option>
+                            <option value="4">木曜日の時間割にする</option>
+                            <option value="5">金曜日の時間割にする</option>
+                        </select>
+                    </div>
+                </div>
+            `;
+
             html += `<div class="space-y-1.5">`;
             for (let period = 1; period <= 7; period++) {
                 const key = `${dow}-${period}`;
-                const baseSubj = timetable[key] || '';
+                const baseSubj = (timetable[key] || '').trim();
                 const ovKey = `${selectedDateStr}_${period}`;
-                const overrideVal = timetableOverrides[ovKey];
-                const displayVal = overrideVal !== undefined ? overrideVal : baseSubj;
-                const isModified = overrideVal !== undefined && overrideVal !== baseSubj;
+                const rawOv = timetableOverrides[ovKey];
+
+                // 文字列または { subject, sourceSlot, notMine } 形式の両方に対応（既存データ互換）
+                let displayVal = baseSubj;
+                let sourceSlot = '';
+                let notMine = false;
+                let isModified = false;
+
+                if (rawOv !== undefined) {
+                    if (typeof rawOv === 'object' && rawOv !== null) {
+                        displayVal = rawOv.subject ?? '';
+                        sourceSlot = rawOv.sourceSlot || '';
+                        notMine = !!rawOv.notMine;
+                    } else {
+                        displayVal = String(rawOv);
+                    }
+                    isModified = (displayVal !== baseSubj) || !!sourceSlot || notMine;
+                }
+
                 const tInfo = getResolvedPeriodTime(selectedDateStr, period);
 
+                // 何曜日の何限か（変更なければ自分の元の曜日・時限、変更があれば指定した曜日時限）
+                const slotBadgeText = isModified
+                    ? (sourceSlot ? `${sourceSlot}の授業` : (notMine ? '関係なし' : '変更'))
+                    : `${dowNames[dow]}${period}`;
+
                 html += `
-                    <div class="flex items-center gap-1.5 text-xs">
-                        <span class="w-8 font-extrabold text-slate-500 shrink-0">${period}限</span>
-                        <div class="flex items-center gap-0.5 shrink-0 bg-slate-50 border ${tInfo.isCustomTime ? 'border-rose-300 bg-rose-50/60' : 'border-slate-200'} rounded-lg px-1 py-0.5">
-                            <input type="time" data-period="${period}" data-bound="start" value="${tInfo.start}" class="tt-day-time-inp text-[10px] font-bold text-slate-600 bg-transparent w-[54px] focus:outline-none">
-                            <span class="text-[9px] text-slate-400">-</span>
-                            <input type="time" data-period="${period}" data-bound="end" value="${tInfo.end}" class="tt-day-time-inp text-[10px] font-bold text-slate-600 bg-transparent w-[54px] focus:outline-none">
+                    <div class="p-1.5 rounded-xl border ${isModified ? 'border-amber-300 bg-amber-50/60' : 'border-slate-200/80 bg-white'} space-y-1">
+                        <div class="flex items-center gap-1.5 text-xs">
+                            <span class="w-7 font-extrabold text-slate-600 shrink-0">${period}限</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold shrink-0 ${isModified ? (notMine ? 'bg-slate-200 text-slate-700' : 'bg-amber-200 text-amber-900') : 'bg-slate-100 text-slate-600'}">${slotBadgeText}</span>
+                            <div class="flex-1 min-w-0 font-extrabold truncate ${notMine ? 'text-slate-400 line-through' : (isModified ? 'text-amber-950' : 'text-slate-800')}">
+                                ${displayVal || '<span class="text-slate-400 font-normal">空き</span>'}
+                            </div>
+                            <button type="button" data-period="${period}" class="toggle-period-edit-btn px-1.5 py-0.5 rounded text-[10px] font-bold ${isModified ? 'bg-amber-200/80 text-amber-900' : 'bg-slate-100 text-slate-600'} hover:bg-indigo-100 hover:text-indigo-700 shrink-0">変更</button>
                         </div>
-                        <input type="text" data-period="${period}" value="${displayVal}" placeholder="空き"
-                            class="tt-override-input flex-1 min-w-0 px-2 py-1 rounded-lg border ${isModified ? 'border-amber-400 bg-amber-50 font-bold text-amber-900' : 'border-slate-200 bg-slate-50/70 text-slate-800'} text-xs focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-400">
+
+                        <div class="flex items-center justify-between text-[10px] text-slate-500 pl-8">
+                            <div>
+                                ${isModified && baseSubj ? `<span class="text-amber-800">元(${dowNames[dow]}${period}): ${baseSubj}</span>` : ''}
+                            </div>
+                            <div class="flex items-center gap-0.5 bg-slate-50 border ${tInfo.isCustomTime ? 'border-rose-300 bg-rose-50/60' : 'border-slate-200'} rounded px-1">
+                                <input type="time" data-period="${period}" data-bound="start" value="${tInfo.start}" class="tt-day-time-inp text-[10px] font-bold text-slate-600 bg-transparent w-[48px] focus:outline-none">
+                                <span>-</span>
+                                <input type="time" data-period="${period}" data-bound="end" value="${tInfo.end}" class="tt-day-time-inp text-[10px] font-bold text-slate-600 bg-transparent w-[48px] focus:outline-none">
+                            </div>
+                        </div>
+
+                        <!-- 「変更」ボタンを押したときだけ開くシンプル編集エリア -->
+                        <div id="period-edit-box-${period}" class="hidden pt-1 mt-1 border-t border-slate-200/80 space-y-1.5 text-[11px]">
+                            <div class="grid grid-cols-3 gap-1">
+                                <input type="text" data-period="${period}" value="${sourceSlot}" placeholder="何曜何限 (例:月1)" class="tt-ov-slot-inp px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px]">
+                                <input type="text" data-period="${period}" value="${displayVal}" placeholder="変更後の科目・行事名" class="tt-ov-subj-inp col-span-2 px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-bold">
+                            </div>
+                            <div class="flex items-center justify-between gap-1">
+                                <label class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 cursor-pointer">
+                                    <input type="checkbox" data-period="${period}" ${notMine ? 'checked' : ''} class="tt-ov-notmine-chk rounded text-slate-600">
+                                    <span>自分に関係ない授業（空き・カット扱い）</span>
+                                </label>
+                                <div class="flex items-center gap-1">
+                                    ${isModified ? `<button type="button" data-period="${period}" class="tt-ov-reset-one-btn px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">元に戻す</button>` : ''}
+                                    <button type="button" data-period="${period}" class="tt-ov-save-one-btn px-2.5 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-extrabold">反映</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 `;
             }
@@ -1383,6 +1469,110 @@
             container.innerHTML = html;
 
             container.querySelector('#inline-open-tt-btn')?.addEventListener('click', openTimetableModal);
+
+            // 終日変更パネル開閉
+            container.querySelector('#toggle-all-day-change-btn')?.addEventListener('click', () => {
+                container.querySelector('#all-day-change-panel')?.classList.toggle('hidden');
+            });
+
+            // 終日イベント一括適用
+            container.querySelector('#apply-all-day-event-btn')?.addEventListener('click', () => {
+                const evName = container.querySelector('#all-day-event-name-inp')?.value.trim();
+                if (!evName) {
+                    showToast('行事名（例：体育祭）を入力してください', 'error');
+                    return;
+                }
+                for (let p = 1; p <= 7; p++) {
+                    timetableOverrides[`${selectedDateStr}_${p}`] = { subject: evName, sourceSlot: '終日', notMine: true };
+                }
+                saveAllState();
+                renderSelectedDateTimetable();
+                if (currentView === 'lessons') renderLessonsView();
+                showToast(`この日の1〜7限を「${evName}」に終日変更しました`, 'success');
+            });
+
+            // 別曜日の時間割一括適用
+            container.querySelector('#apply-other-dow-select')?.addEventListener('change', (e) => {
+                const targetDow = Number(e.target.value);
+                if (!targetDow) return;
+                for (let p = 1; p <= 7; p++) {
+                    const targetSubj = (timetable[`${targetDow}-${p}`] || '').trim();
+                    const baseSubj = (timetable[`${dow}-${p}`] || '').trim();
+                    const ovKey = `${selectedDateStr}_${p}`;
+                    if (targetDow === dow && targetSubj === baseSubj) {
+                        delete timetableOverrides[ovKey];
+                    } else {
+                        timetableOverrides[ovKey] = {
+                            subject: targetSubj,
+                            sourceSlot: `${dowNames[targetDow]}${p}`,
+                            notMine: !targetSubj
+                        };
+                    }
+                }
+                saveAllState();
+                renderSelectedDateTimetable();
+                if (currentView === 'lessons') renderLessonsView();
+                showToast(`${dowNames[targetDow]}曜日の時間割に一括変更しました`, 'success');
+            });
+
+            // この日の時間割変更を全解除
+            container.querySelector('#reset-day-tt-overrides-btn')?.addEventListener('click', () => {
+                for (let p = 1; p <= 7; p++) {
+                    delete timetableOverrides[`${selectedDateStr}_${p}`];
+                }
+                saveAllState();
+                renderSelectedDateTimetable();
+                if (currentView === 'lessons') renderLessonsView();
+                showToast('この日の時間割変更をすべて元に戻しました');
+            });
+
+            // 各時限の「変更」開閉ボタン
+            container.querySelectorAll('.toggle-period-edit-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const p = btn.dataset.period;
+                    container.querySelector(`#period-edit-box-${p}`)?.classList.toggle('hidden');
+                });
+            });
+
+            // 各時限の「反映」ボタン
+            container.querySelectorAll('.tt-ov-save-one-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const p = btn.dataset.period;
+                    const box = container.querySelector(`#period-edit-box-${p}`);
+                    const slotVal = box.querySelector('.tt-ov-slot-inp').value.trim();
+                    const subjVal = box.querySelector('.tt-ov-subj-inp').value.trim();
+                    const notMineVal = box.querySelector('.tt-ov-notmine-chk').checked;
+                    const baseSubj = (timetable[`${dow}-${p}`] || '').trim();
+                    const ovKey = `${selectedDateStr}_${p}`;
+
+                    if (subjVal === baseSubj && !slotVal && !notMineVal) {
+                        delete timetableOverrides[ovKey];
+                    } else {
+                        timetableOverrides[ovKey] = {
+                            subject: subjVal,
+                            sourceSlot: slotVal,
+                            notMine: notMineVal
+                        };
+                    }
+                    saveAllState();
+                    renderSelectedDateTimetable();
+                    if (currentView === 'lessons') renderLessonsView();
+                    showToast(`${p}限の変更を反映しました`, 'success');
+                });
+            });
+
+            // 各時限の「元に戻す」ボタン
+            container.querySelectorAll('.tt-ov-reset-one-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const p = btn.dataset.period;
+                    delete timetableOverrides[`${selectedDateStr}_${p}`];
+                    saveAllState();
+                    renderSelectedDateTimetable();
+                    if (currentView === 'lessons') renderLessonsView();
+                    showToast(`${p}限を元の時間割に戻しました`);
+                });
+            });
+
             container.querySelector('#day-schedule-mode-select')?.addEventListener('change', (e) => {
                 const mode = e.target.value;
                 if (mode === 'normal' && !dayScheduleOverrides[selectedDateStr]?.periods) {
@@ -1412,20 +1602,6 @@
                     saveAllState();
                     renderSelectedDateTimetable();
                     showToast(`${p}限の授業時間をこの日限定で変更しました`);
-                });
-            });
-            container.querySelectorAll('.tt-override-input').forEach(inp => {
-                inp.addEventListener('change', (e) => {
-                    const p = e.target.dataset.period;
-                    const val = e.target.value.trim();
-                    const base = timetable[`${dow}-${p}`] || '';
-                    const ovKey = `${selectedDateStr}_${p}`;
-                    if (val === base) delete timetableOverrides[ovKey];
-                    else timetableOverrides[ovKey] = val;
-                    saveAllState();
-                    renderSelectedDateTimetable();
-                    if (currentView === 'lessons') renderLessonsView();
-                    showToast('この日の授業変更を保存しました');
                 });
             });
         }
@@ -1552,7 +1728,14 @@
         function getAllSubjects() {
             const set = new Set();
             Object.values(timetable).forEach(v => { if (v && v.trim()) set.add(v.trim()); });
-            Object.values(timetableOverrides).forEach(v => { if (v && v.trim()) set.add(v.trim()); });
+            Object.values(timetableOverrides).forEach(v => {
+                if (!v) return;
+                if (typeof v === 'object') {
+                    if (!v.notMine && v.subject && v.subject.trim()) set.add(v.subject.trim());
+                } else if (typeof v === 'string' && v.trim()) {
+                    set.add(v.trim());
+                }
+            });
             const all = Array.from(set);
             all.sort((a, b) => {
                 const ia = subjectOrder.indexOf(a);
@@ -1583,9 +1766,17 @@
                 if (dow >= 1 && dow <= 5 && !holiday) {
                     for (let p = 1; p <= 7; p++) {
                         const ovKey = `${dStr}_${p}`;
-                        const subj = timetableOverrides[ovKey] !== undefined
-                            ? timetableOverrides[ovKey]
-                            : (timetable[`${dow}-${p}`] || '');
+                        const rawOv = timetableOverrides[ovKey];
+                        let subj = '';
+                        if (rawOv !== undefined) {
+                            if (typeof rawOv === 'object' && rawOv !== null) {
+                                subj = rawOv.notMine ? '' : (rawOv.subject || '');
+                            } else {
+                                subj = String(rawOv);
+                            }
+                        } else {
+                            subj = timetable[`${dow}-${p}`] || '';
+                        }
                         if (subj.trim() === subject) {
                             sessions.push({
                                 dateStr: dStr,
