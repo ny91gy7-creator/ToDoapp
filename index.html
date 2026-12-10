@@ -653,7 +653,7 @@
         import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ==========================================
-        // 1. ストレージキー（既存データを完全保護するため変更禁止）
+        // 1. ストレージキー（既存・旧バージョンの全キーから自動救出対応）
         // ==========================================
         const STORAGE_KEYS = {
             items: 'smart_teacher_items_v1',
@@ -667,6 +667,21 @@
             clubItems: 'smart_teacher_club_items_v1',
             cloudRoomId: 'smart_teacher_cloud_room_id_v1',
             firebaseConfig: 'smart_teacher_firebase_cfg_v1'
+        };
+
+        // 過去バージョンの候補キー一覧（どれに入っていても自動救出）
+        const LEGACY_KEY_CANDIDATES = {
+            items: ['smart_teacher_items_v1', 'school_planner_items_v1', 'school_planner_items', 'teacher_items', 'items'],
+            projects: ['smart_teacher_projects_v1', 'school_planner_projects_v1', 'school_planner_projects', 'teacher_projects', 'projects'],
+            timetable: ['smart_teacher_timetable_v1', 'school_planner_timetable_v1', 'school_planner_timetable', 'teacher_timetable', 'timetable'],
+            timetableOverrides: ['smart_teacher_tt_overrides_v1', 'school_planner_tt_overrides_v1', 'school_planner_timetable_overrides', 'timetableOverrides'],
+            terms: ['smart_teacher_terms_v1', 'school_planner_terms_v1', 'school_planner_terms', 'terms'],
+            lessonPlans: ['smart_teacher_lesson_plans_v1', 'school_planner_lesson_plans_v1', 'school_planner_lesson_plans', 'lessonPlans'],
+            lessonSessionNotes: ['smart_teacher_lesson_session_notes_v1', 'school_planner_lesson_session_notes_v1', 'school_planner_lesson_notes', 'lessonSessionNotes'],
+            subjectOrder: ['smart_teacher_subject_order_v1', 'school_planner_subject_order_v1', 'subjectOrder'],
+            clubItems: ['smart_teacher_club_items_v1', 'school_planner_club_items_v1', 'clubItems'],
+            cloudRoomId: ['smart_teacher_cloud_room_id_v1', 'school_planner_room_id', 'syncRoomId', 'roomId'],
+            firebaseConfig: ['smart_teacher_firebase_cfg_v1', 'school_planner_firebase_config', 'firebaseConfig']
         };
 
         const COLOR_STYLES = {
@@ -742,85 +757,91 @@
         let isRemoteApplying = false;
 
         // ==========================================
-        // 2. 日本の祝日判定（ハッピーマンデー・春分秋分・振替休日対応）
+        // 3. データ読み込み・保存・クラウド同期（旧キー自動救出付き）
         // ==========================================
-        function getNthMonday(year, month, nth) {
-            const firstDow = new Date(year, month - 1, 1).getDay();
-            const offset = (1 - firstDow + 7) % 7;
-            return 1 + offset + (nth - 1) * 7;
-        }
-
-        function getVernalEquinoxDay(year) {
-            return Math.floor(20.8431 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
-        }
-
-        function getAutumnalEquinoxDay(year) {
-            return Math.floor(23.2488 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
-        }
-
-        function getBaseJapaneseHoliday(year, month, day) {
-            if (month === 1 && day === 1) return '元日';
-            if (month === 1 && day === getNthMonday(year, 1, 2)) return '成人の日';
-            if (month === 2 && day === 11) return '建国記念の日';
-            if (month === 2 && day === 23) return '天皇誕生日';
-            if (month === 3 && day === getVernalEquinoxDay(year)) return '春分の日';
-            if (month === 4 && day === 29) return '昭和の日';
-            if (month === 5 && day === 3) return '憲法記念日';
-            if (month === 5 && day === 4) return 'みどりの日';
-            if (month === 5 && day === 5) return 'こどもの日';
-            if (month === 7 && day === getNthMonday(year, 7, 3)) return '海の日';
-            if (month === 8 && day === 11) return '山の日';
-            if (month === 9 && day === getNthMonday(year, 9, 3)) return '敬老の日';
-            if (month === 9 && day === getAutumnalEquinoxDay(year)) return '秋分の日';
-            if (month === 10 && day === getNthMonday(year, 10, 2)) return 'スポーツの日';
-            if (month === 11 && day === 3) return '文化の日';
-            if (month === 11 && day === 23) return '勤労感謝の日';
-            return '';
-        }
-
-        function getJapaneseHolidayName(dateStr) {
-            const [y, m, d] = dateStr.split('-').map(Number);
-            const direct = getBaseJapaneseHoliday(y, m, d);
-            if (direct) return direct;
-
-            // 振替休日判定（前日以前が連続して祝日であり、その中に日曜が含まれる場合）
-            const curDate = new Date(y, m - 1, d);
-            let check = new Date(curDate);
-            check.setDate(check.getDate() - 1);
-            while (getBaseJapaneseHoliday(check.getFullYear(), check.getMonth() + 1, check.getDate())) {
-                if (check.getDay() === 0) return '振替休日';
-                check.setDate(check.getDate() - 1);
+        function recoverFromLegacyStorage() {
+            let recoveredCount = 0;
+            // 1) 候補キーからデータ量が多いものを優先復元
+            for (const [field, candidates] of Object.entries(LEGACY_KEY_CANDIDATES)) {
+                let bestParsed = null;
+                let bestScore = 0;
+                for (const k of candidates) {
+                    const raw = localStorage.getItem(k);
+                    if (!raw) continue;
+                    if (field === 'cloudRoomId' || field === 'firebaseConfig') {
+                        if (raw.trim().length > bestScore) {
+                            bestParsed = raw;
+                            bestScore = raw.trim().length;
+                        }
+                        continue;
+                    }
+                    try {
+                        const parsed = JSON.parse(raw);
+                        const score = Array.isArray(parsed) ? parsed.length : (parsed && typeof parsed === 'object' ? Object.keys(parsed).length : 0);
+                        if (score > bestScore) {
+                            bestParsed = parsed;
+                            bestScore = score;
+                        }
+                    } catch (e) {}
+                }
+                if (bestParsed !== null && bestScore > 0) {
+                    if (field === 'items') items = bestParsed;
+                    else if (field === 'projects') projects = bestParsed;
+                    else if (field === 'timetable') timetable = bestParsed;
+                    else if (field === 'timetableOverrides') timetableOverrides = bestParsed;
+                    else if (field === 'terms') terms = { ...terms, ...bestParsed };
+                    else if (field === 'lessonPlans') lessonPlans = bestParsed;
+                    else if (field === 'lessonSessionNotes') lessonSessionNotes = bestParsed;
+                    else if (field === 'subjectOrder') subjectOrder = bestParsed;
+                    else if (field === 'clubItems') clubItems = bestParsed;
+                    else if (field === 'cloudRoomId' && !localStorage.getItem(STORAGE_KEYS.cloudRoomId)) {
+                        localStorage.setItem(STORAGE_KEYS.cloudRoomId, bestParsed);
+                    } else if (field === 'firebaseConfig' && !localStorage.getItem(STORAGE_KEYS.firebaseConfig)) {
+                        localStorage.setItem(STORAGE_KEYS.firebaseConfig, bestParsed);
+                    }
+                    recoveredCount += bestScore;
+                }
             }
 
-            // 国民の休日（前後が祝日）
-            const prev = new Date(y, m - 1, d - 1);
-            const next = new Date(y, m - 1, d + 1);
-            if (getBaseJapaneseHoliday(prev.getFullYear(), prev.getMonth() + 1, prev.getDate()) &&
-                getBaseJapaneseHoliday(next.getFullYear(), next.getMonth() + 1, next.getDate())) {
-                return '国民の休日';
+            // 2) localStorage内の全キーを走査し、配列やオブジェクトに保存された旧データをさらに救出
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (!key) continue;
+                const raw = localStorage.getItem(key);
+                if (!raw || raw.length < 5) continue;
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0 && parsed[0] && typeof parsed[0] === 'object') {
+                        // items配列の判定
+                        if (('title' in parsed[0]) && ('date' in parsed[0]) && parsed.length > items.length) {
+                            items = parsed;
+                            recoveredCount += parsed.length;
+                        }
+                        // projects配列の判定
+                        if (('name' in parsed[0]) && ('color' in parsed[0]) && !('title' in parsed[0]) && parsed.length >= projects.length) {
+                            projects = parsed;
+                        }
+                    } else if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                        // まとめオブジェクト形式（{ items: [...], timetable: {...} }）の判定
+                        if (Array.isArray(parsed.items) && parsed.items.length > items.length) {
+                            applyImportedPayload(parsed);
+                            recoveredCount += parsed.items.length;
+                        }
+                        // 時間割オブジェクト（"1-1": "数学" など）の判定
+                        const keys = Object.keys(parsed);
+                        if (keys.some(k => /^[1-5]-[1-7]$/.test(k)) && keys.length > Object.keys(timetable).length) {
+                            timetable = parsed;
+                            recoveredCount += keys.length;
+                        }
+                    }
+                } catch (e) {}
             }
-            return '';
+            return recoveredCount;
         }
 
-        // ==========================================
-        // 3. データ読み込み・保存・クラウド同期
-        // ==========================================
         function loadAllState() {
             try {
-                const rawItems = localStorage.getItem(STORAGE_KEYS.items);
-                if (rawItems) items = JSON.parse(rawItems) || [];
-
-                const rawProjects = localStorage.getItem(STORAGE_KEYS.projects);
-                if (rawProjects) {
-                    const p = JSON.parse(rawProjects);
-                    if (Array.isArray(p) && p.length > 0) projects = p;
-                }
-
-                const rawTt = localStorage.getItem(STORAGE_KEYS.timetable);
-                if (rawTt) timetable = JSON.parse(rawTt) || {};
-
-                const rawOv = localStorage.getItem(STORAGE_KEYS.timetableOverrides);
-                if (rawOv) timetableOverrides = JSON.parse(rawOv) || {};
+                recoverFromLegacyStorage();
 
                 const rawPt = localStorage.getItem('smart_teacher_period_times_v1');
                 if (rawPt) {
@@ -830,21 +851,6 @@
 
                 const rawDaySched = localStorage.getItem('smart_teacher_day_sched_ov_v1');
                 if (rawDaySched) dayScheduleOverrides = JSON.parse(rawDaySched) || {};
-
-                const rawTerms = localStorage.getItem(STORAGE_KEYS.terms);
-                if (rawTerms) terms = { ...terms, ...(JSON.parse(rawTerms) || {}) };
-
-                const rawLp = localStorage.getItem(STORAGE_KEYS.lessonPlans);
-                if (rawLp) lessonPlans = JSON.parse(rawLp) || {};
-
-                const rawLsn = localStorage.getItem(STORAGE_KEYS.lessonSessionNotes);
-                if (rawLsn) lessonSessionNotes = JSON.parse(rawLsn) || {};
-
-                const rawSubjOrder = localStorage.getItem(STORAGE_KEYS.subjectOrder);
-                if (rawSubjOrder) subjectOrder = JSON.parse(rawSubjOrder) || [];
-
-                const rawClub = localStorage.getItem(STORAGE_KEYS.clubItems);
-                if (rawClub) clubItems = JSON.parse(rawClub) || [];
             } catch (e) {
                 console.error('Load error:', e);
             }
@@ -1014,6 +1020,61 @@
             if (terms.term1Start && terms.term1End && dateStr >= terms.term1Start && dateStr <= terms.term1End) return '1学期';
             if (terms.term2Start && terms.term2End && dateStr >= terms.term2Start && dateStr <= terms.term2End) return '2学期';
             if (terms.term3Start && terms.term3End && dateStr >= terms.term3Start && dateStr <= terms.term3End) return '3学期';
+            return '';
+        }
+
+        // 日本の祝日・振替休日・国民の休日判定
+        function getJapaneseHolidayName(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            if (!y || !m || !d) return '';
+            const dow = new Date(y, m - 1, d).getDay();
+            const nthMonday = (n) => {
+                const firstDow = new Date(y, m - 1, 1).getDay();
+                return 1 + ((8 - firstDow) % 7) + (n - 1) * 7;
+            };
+            const vernalEquinox = Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+            const autumnalEquinox = Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+
+            const baseHoliday = (yy, mm, dd, dw) => {
+                if (mm === 1 && dd === 1) return '元日';
+                if (mm === 1 && dd === nthMonday(2)) return '成人の日';
+                if (mm === 2 && dd === 11) return '建国記念の日';
+                if (mm === 2 && dd === 23) return '天皇誕生日';
+                if (mm === 3 && dd === vernalEquinox) return '春分の日';
+                if (mm === 4 && dd === 29) return '昭和の日';
+                if (mm === 5 && dd === 3) return '憲法記念日';
+                if (mm === 5 && dd === 4) return 'みどりの日';
+                if (mm === 5 && dd === 5) return 'こどもの日';
+                if (mm === 7 && dd === nthMonday(3)) return '海の日';
+                if (mm === 8 && dd === 11) return '山の日';
+                if (mm === 9 && dd === nthMonday(3)) return '敬老の日';
+                if (mm === 9 && dd === autumnalEquinox) return '秋分の日';
+                if (mm === 10 && dd === nthMonday(2)) return 'スポーツの日';
+                if (mm === 11 && dd === 3) return '文化の日';
+                if (mm === 11 && dd === 23) return '勤労感謝の日';
+                return '';
+            };
+
+            const direct = baseHoliday(y, m, d, dow);
+            if (direct) return direct;
+
+            // 振替休日（前日以前が日曜かつ祝日）
+            if (dow >= 1) {
+                for (let back = 1; back <= 3; back++) {
+                    const prev = new Date(y, m - 1, d - back);
+                    const pHol = baseHoliday(prev.getFullYear(), prev.getMonth() + 1, prev.getDate(), prev.getDay());
+                    if (!pHol) break;
+                    if (prev.getDay() === 0) return '振替休日';
+                }
+            }
+
+            // 国民の休日（前日と翌日が祝日）
+            const prevD = new Date(y, m - 1, d - 1);
+            const nextD = new Date(y, m - 1, d + 1);
+            if (baseHoliday(prevD.getFullYear(), prevD.getMonth() + 1, prevD.getDate(), prevD.getDay()) &&
+                baseHoliday(nextD.getFullYear(), nextD.getMonth() + 1, nextD.getDate(), nextD.getDay())) {
+                return '国民の休日';
+            }
             return '';
         }
 
