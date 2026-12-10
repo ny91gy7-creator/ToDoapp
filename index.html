@@ -79,13 +79,13 @@
     </header>
 
     <!-- メインコンテンツ領域 -->
-    <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5">
+    <main class="flex-1 max-w-[1520px] w-full mx-auto p-3 sm:p-5">
 
         <!-- ==================== ビュー1：メイン（予定・仕事＆カレンダー） ==================== -->
         <div id="view-main" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-            <!-- 左カラム（4列分）：選択日詳細 → 仕事・締切リスト → 選択日の授業・時間割 -->
-            <div class="lg:col-span-4 space-y-4">
+            <!-- 左カラム（5列分）：選択日詳細 → 仕事・締切リスト → 選択日の授業・時間割 -->
+            <div class="lg:col-span-5 space-y-4">
 
                 <!-- 1. 選択日の詳細パネル -->
                 <section class="bg-white rounded-3xl border border-slate-200 p-4 shadow-2xs space-y-3">
@@ -160,8 +160,8 @@
 
             </div>
 
-            <!-- 右カラム（8列分）：月間カレンダー（予定のみ表示） -->
-            <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
+            <!-- 右カラム（7列分）：月間カレンダー（PCでは約1cmほどコンパクトに収める） -->
+            <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-3.5 sm:p-4 shadow-2xs space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <button id="prev-month-btn" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">◀ 前月</button>
@@ -174,15 +174,15 @@
                     </div>
                 </div>
 
-                <!-- 曜日ヘッダー -->
+                <!-- 曜日ヘッダー（月曜始まり） -->
                 <div class="calendar-grid text-center text-xs font-extrabold py-1.5 border-b border-slate-200">
-                    <div class="text-rose-500">日</div>
                     <div class="text-slate-600">月</div>
                     <div class="text-slate-600">火</div>
                     <div class="text-slate-600">水</div>
                     <div class="text-slate-600">木</div>
                     <div class="text-slate-600">金</div>
                     <div class="text-sky-600">土</div>
+                    <div class="text-rose-500">日</div>
                 </div>
 
                 <!-- 日付セルグリッド -->
@@ -561,22 +561,22 @@
             console.warn("Firebase offline fallback mode:", e);
         }
 
-        // ==================== 2. 定数・カラー・祝日ヘルパー ====================
+        // ==================== 2. 定数・カラー設定・日付ユーティリティ ====================
         const COLOR_STYLES = {
-            indigo:  { label: 'インディゴ', bg: 'bg-indigo-600', text: 'text-white', border: 'border-indigo-700', dot: 'bg-indigo-600', badgeBg: 'bg-indigo-100', badgeText: 'text-indigo-800' },
-            emerald: { label: 'エメラルド', bg: 'bg-emerald-600', text: 'text-white', border: 'border-emerald-700', dot: 'bg-emerald-600', badgeBg: 'bg-emerald-100', badgeText: 'text-emerald-800' },
-            amber:   { label: 'アンバー',   bg: 'bg-amber-600',   text: 'text-white', border: 'border-amber-700',   dot: 'bg-amber-500',   badgeBg: 'bg-amber-100',   badgeText: 'text-amber-800' },
-            rose:    { label: 'ローズ',     bg: 'bg-rose-600',     text: 'text-white', border: 'border-rose-700',     dot: 'bg-rose-600',     badgeBg: 'bg-rose-100',     badgeText: 'text-rose-800' },
-            sky:     { label: 'スカイ',     bg: 'bg-sky-600',     text: 'text-white', border: 'border-sky-700',     dot: 'bg-sky-600',     badgeBg: 'bg-sky-100',     badgeText: 'text-sky-800' },
-            violet:  { label: 'バイオレット', bg: 'bg-violet-600', text: 'text-white', border: 'border-violet-700', dot: 'bg-violet-600', badgeBg: 'bg-violet-100', badgeText: 'text-violet-800' },
-            slate:   { label: 'スレート',   bg: 'bg-slate-700',   text: 'text-white', border: 'border-slate-800',   dot: 'bg-slate-600',   badgeBg: 'bg-slate-200',   badgeText: 'text-slate-800' }
+            indigo:  { label: 'インディゴ（標準）', bg: 'bg-indigo-600',  text: 'text-white', dot: 'bg-indigo-600' },
+            emerald: { label: 'エメラルド（緑）',   bg: 'bg-emerald-600', text: 'text-white', dot: 'bg-emerald-600' },
+            rose:    { label: 'ローズ（赤）',       bg: 'bg-rose-600',    text: 'text-white', dot: 'bg-rose-600' },
+            amber:   { label: 'アンバー（黄）',     bg: 'bg-amber-500',   text: 'text-white', dot: 'bg-amber-500' },
+            sky:     { label: 'スカイ（水色）',     bg: 'bg-sky-600',     text: 'text-white', dot: 'bg-sky-600' },
+            violet:  { label: 'バイオレット（紫）', bg: 'bg-violet-600',  text: 'text-white', dot: 'bg-violet-600' },
+            slate:   { label: 'スレート（グレー）', bg: 'bg-slate-600',   text: 'text-white', dot: 'bg-slate-600' }
         };
         const colorOptions = Object.keys(COLOR_STYLES);
 
         const DEFAULT_PROJECTS = [
-            { id: 'general', name: '仕事全般', color: 'indigo', subprojects: [] },
-            { id: 'class',   name: '授業・教科', color: 'emerald', subprojects: [] },
-            { id: 'club',    name: '部活動・特別活動', color: 'amber', subprojects: [] }
+            { id: 'general', name: '校務・全般', color: 'indigo', subprojects: [] },
+            { id: 'lesson',  name: '授業・教科', color: 'emerald', subprojects: [] },
+            { id: 'homeroom',name: '学級・生徒', color: 'sky', subprojects: [] }
         ];
 
         function toDateStr(d) {
@@ -586,26 +586,61 @@
             return `${y}-${m}-${day}`;
         }
 
-        const nowDate = new Date();
-        const todayStr = toDateStr(nowDate);
+        const nowObj = new Date();
+        const todayStr = toDateStr(nowObj);
         let selectedDateStr = todayStr;
-        let currentYear = nowDate.getFullYear();
-        let currentMonth = nowDate.getMonth();
+        let currentYear = nowObj.getFullYear();
+        let currentMonth = nowObj.getMonth();
         let currentView = 'main';
         let taskScope = 'today';
 
-        // 日本の主な祝日判定（簡易版）
+        // 日本の主な祝日判定（ハッピーマンデー・春分/秋分・振替休日対応）
         function getJapaneseHolidayName(dateStr) {
-            const [y, m, d] = dateStr.split('-').map(Number);
-            const md = `${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-            const fixed = {
-                '01-01': '元日', '02-11': '建国記念の日', '02-23': '天皇誕生日',
-                '04-29': '昭和の日', '05-03': '憲法記念日', '05-04': 'みどりの日',
-                '05-05': 'こどもの日', '08-11': '山の日', '11-03': '文化の日', '11-23': '勤労感謝の日'
+            const getRawHoliday = (y, m, d) => {
+                const md = `${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const fixed = {
+                    '01-01': '元日', '02-11': '建国記念の日', '02-23': '天皇誕生日',
+                    '04-29': '昭和の日', '05-03': '憲法記念日', '05-04': 'みどりの日',
+                    '05-05': 'こどもの日', '08-11': '山の日', '11-03': '文化の日', '11-23': '勤労感謝の日'
+                };
+                if (fixed[md]) return fixed[md];
+
+                // ハッピーマンデー判定（第n月曜日）
+                const dow = new Date(y, m - 1, d).getDay();
+                if (dow === 1) {
+                    const nthMonday = Math.floor((d - 1) / 7) + 1;
+                    if (m === 1 && nthMonday === 2) return '成人の日';
+                    if (m === 7 && nthMonday === 3) return '海の日';
+                    if (m === 9 && nthMonday === 3) return '敬老の日';
+                    if (m === 10 && nthMonday === 2) return 'スポーツの日';
+                }
+
+                // 春分の日・秋分の日
+                if (m === 3 && d === Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4))) return '春分の日';
+                if (m === 9 && d === Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4))) return '秋分の日';
+                return '';
             };
-            if (fixed[md]) return fixed[md];
-            if (m === 3 && d === Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4))) return '春分の日';
-            if (m === 9 && d === Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4))) return '秋分の日';
+
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const direct = getRawHoliday(y, m, d);
+            if (direct) return direct;
+
+            // 振替休日判定（前日以前が連続して祝日であり、その中に日曜の祝日が含まれる場合）
+            const cur = new Date(y, m - 1, d);
+            for (let i = 1; i <= 5; i++) {
+                const prev = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() - i);
+                const pName = getRawHoliday(prev.getFullYear(), prev.getMonth() + 1, prev.getDate());
+                if (!pName) break;
+                if (prev.getDay() === 0) return '振替休日';
+            }
+
+            // 国民の休日（前後が祝日に挟まれた平日）
+            const prevDay = new Date(y, m - 1, d - 1);
+            const nextDay = new Date(y, m - 1, d + 1);
+            if (getRawHoliday(prevDay.getFullYear(), prevDay.getMonth() + 1, prevDay.getDate()) &&
+                getRawHoliday(nextDay.getFullYear(), nextDay.getMonth() + 1, nextDay.getDate())) {
+                return '国民の休日';
+            }
             return '';
         }
 
@@ -772,6 +807,12 @@
 
         async function pushStateToCloud(roomId) {
             if (!db || !roomId) return;
+            // 【重要安全ガード】タスク・時間割・メモがすべて空のときはクラウドを絶対上書きしない
+            const hasAnyData = items.length > 0 || Object.keys(timetable).length > 0 || Object.keys(dayMemos).length > 0;
+            if (!hasAnyData) {
+                console.warn("空データのためクラウドへの自動上書きをブロックしました");
+                return;
+            }
             try {
                 const payloadObj = buildPayloadObject();
                 await setDoc(doc(db, 'sharedWorkspaces', roomId), {
@@ -911,7 +952,8 @@
             grid.innerHTML = '';
 
             const firstDay = new Date(currentYear, currentMonth, 1);
-            const startDow = firstDay.getDay();
+            // 月曜始まり（月=0, 火=1, ..., 日=6）
+            const startDow = (firstDay.getDay() + 6) % 7;
             const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
 
             const termBadges = {};
@@ -925,7 +967,7 @@
             // 前月空白セル
             for (let i = 0; i < startDow; i++) {
                 const emptyCell = document.createElement('div');
-                emptyCell.className = 'min-h-[88px] sm:min-h-[104px] bg-slate-50/60 border-r border-b border-slate-200';
+                emptyCell.className = 'min-h-[78px] sm:min-h-[90px] bg-slate-50/60 border-r border-b border-slate-200';
                 grid.appendChild(emptyCell);
             }
 
@@ -940,8 +982,25 @@
                 const isSelected = dStr === selectedDateStr;
                 const isToday = dStr === todayStr;
 
+                // 当日の「予定（type === 'event'）」のみ抽出
+                const dayEvents = items.filter(it => {
+                    if (it.type !== 'event') return false;
+                    if (!showRef && it.reference) return false;
+                    const end = it.endDate || it.date;
+                    return it.date <= dStr && dStr <= end;
+                }).sort((a, b) => (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
+
+                const dayAllItems = items.filter(it => {
+                    if (!showRef && it.reference) return false;
+                    const end = it.endDate || it.date;
+                    return it.date <= dStr && dStr <= end;
+                });
+
+                const hasMustAttend = dayAllItems.some(ev => ev.mustAttend && !ev.reference);
+                const hasDuty = dayAllItems.some(ev => ev.duty && !ev.reference);
+
                 const cell = document.createElement('div');
-                cell.className = `min-h-[88px] sm:min-h-[104px] p-1.5 border-r border-b border-slate-200 cursor-pointer transition flex flex-col gap-1 ${
+                cell.className = `min-h-[78px] sm:min-h-[90px] p-1 border-r border-b border-slate-200 cursor-pointer transition flex flex-col gap-0.5 ${
                     isSelected ? 'bg-indigo-50/70 ring-2 ring-inset ring-indigo-500' : 'bg-white hover:bg-slate-50'
                 }`;
                 cell.onclick = () => {
@@ -951,57 +1010,68 @@
                     renderSelectedDateTimetable();
                 };
 
-                // 日付ヘッダー行
+                // 日付ヘッダー行（日付＋上部に小さく祝日・学期・出勤・大事な用事の赤丸を表示）
                 const topRow = document.createElement('div');
-                topRow.className = 'flex items-center justify-between gap-1';
+                topRow.className = 'flex items-center justify-between gap-0.5 min-w-0';
 
                 const numSpan = document.createElement('span');
                 let numColor = 'text-slate-700';
                 if (dow === 0 || holiday) numColor = 'text-rose-600';
                 else if (dow === 6) numColor = 'text-sky-600';
 
-                numSpan.className = `text-xs font-extrabold w-6 h-6 flex items-center justify-center rounded-full ${
+                numSpan.className = `text-[11px] font-extrabold w-5 h-5 shrink-0 flex items-center justify-center rounded-full ${
                     isToday ? 'bg-indigo-600 text-white' : numColor
                 }`;
                 numSpan.textContent = day;
                 topRow.appendChild(numSpan);
 
+                const metaWrap = document.createElement('div');
+                metaWrap.className = 'flex items-center gap-1 min-w-0 overflow-hidden';
+
                 if (termLabel) {
                     const tBadge = document.createElement('span');
-                    tBadge.className = 'px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9px] font-extrabold truncate';
+                    tBadge.className = 'px-1 py-0.2 rounded bg-indigo-100 text-indigo-800 text-[9px] font-extrabold truncate';
                     tBadge.textContent = termLabel;
-                    topRow.appendChild(tBadge);
+                    metaWrap.appendChild(tBadge);
                 } else if (holiday) {
                     const hBadge = document.createElement('span');
                     hBadge.className = 'text-[9px] font-bold text-rose-500 truncate';
                     hBadge.textContent = holiday;
-                    topRow.appendChild(hBadge);
+                    metaWrap.appendChild(hBadge);
                 }
 
+                if (hasDuty) {
+                    const dutyBadge = document.createElement('span');
+                    dutyBadge.className = 'px-1 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold shrink-0 leading-tight';
+                    dutyBadge.textContent = '出勤';
+                    metaWrap.appendChild(dutyBadge);
+                }
+
+                if (hasMustAttend) {
+                    const redDot = document.createElement('span');
+                    redDot.className = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
+                    redDot.title = '大事な用事あり';
+                    metaWrap.appendChild(redDot);
+                }
+
+                topRow.appendChild(metaWrap);
                 cell.appendChild(topRow);
 
-                // 当日の「予定（type === 'event'）」のみ表示
-                const dayEvents = items.filter(it => {
-                    if (it.type !== 'event') return false;
-                    if (!showRef && it.reference) return false;
-                    const end = it.endDate || it.date;
-                    return it.date <= dStr && dStr <= end;
-                }).sort((a, b) => (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
-
+                // カレンダーの帯（絵文字を除去してすっきり表示）
+                const stripEmoji = (s) => (s || '').replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/gu, '').trim();
                 const evList = document.createElement('div');
                 evList.className = 'space-y-0.5 overflow-hidden';
                 dayEvents.slice(0, 4).forEach(ev => {
                     const proj = getProjectById(ev.projectId);
                     const st = COLOR_STYLES[proj.color] || COLOR_STYLES.indigo;
                     const bar = document.createElement('div');
+                    const cleanTitle = stripEmoji(ev.title) || ev.title;
                     if (ev.reference) {
-                        // 参考行事は控えめなグレー＆点線枠で差別化
                         bar.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium truncate bg-slate-100 text-slate-500 border border-dashed border-slate-300';
-                        bar.textContent = `🔕 ${ev.startTime ? ev.startTime + ' ' : ''}${ev.title}`;
+                        bar.textContent = `${ev.startTime ? ev.startTime + ' ' : ''}${cleanTitle}`;
                     } else {
-                        // 通常予定はくっきり濃色バー
                         bar.className = `px-1.5 py-0.5 rounded text-[10px] font-bold truncate shadow-2xs ${st.bg} ${st.text}`;
-                        bar.textContent = `${ev.mustAttend ? '🚨 ' : ''}${ev.startTime ? ev.startTime + ' ' : ''}${ev.title}`;
+                        bar.textContent = `${ev.startTime ? ev.startTime + ' ' : ''}${cleanTitle}`;
                     }
                     bar.onclick = (e) => { e.stopPropagation(); openItemModal(ev); };
                     evList.appendChild(bar);
@@ -1417,16 +1487,23 @@
         document.getElementById('item-form').addEventListener('submit', (e) => {
             e.preventDefault();
             const id = document.getElementById('item-id').value;
-            const type = document.querySelector('input[name="item-type"]:checked').value;
+            const checkedType = document.querySelector('input[name="item-type"]:checked');
+            const type = checkedType ? checkedType.value : 'task';
+            const dateVal = document.getElementById('item-date').value || selectedDateStr;
+            const titleVal = document.getElementById('item-title').value.trim();
+            if (!titleVal) {
+                showToast('タイトルを入力してください', 'error');
+                return;
+            }
             const payload = {
                 id: id || ('item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
                 type,
-                title: document.getElementById('item-title').value.trim(),
-                date: document.getElementById('item-date').value,
+                title: titleVal,
+                date: dateVal,
                 endDate: document.getElementById('item-end-date').value || '',
                 startTime: document.getElementById('item-start-time').value || '',
                 endTime: document.getElementById('item-end-time').value || '',
-                projectId: document.getElementById('item-project').value,
+                projectId: document.getElementById('item-project').value || (projects[0]?.id || 'general'),
                 subproject: document.getElementById('item-subproject').value || '',
                 boardVisible: document.getElementById('item-board-visible').checked,
                 studentShare: document.getElementById('item-student-share').checked,
@@ -1442,15 +1519,27 @@
                 if (idx !== -1) {
                     payload.completed = items[idx].completed;
                     items[idx] = payload;
+                } else {
+                    items.push(payload);
                 }
             } else {
                 items.push(payload);
             }
 
+            // 登録・編集した日付へカレンダーと選択日を移動してすぐ確認できるようにする
+            if (dateVal) {
+                selectedDateStr = dateVal;
+                const [yy, mm] = dateVal.split('-').map(Number);
+                if (yy && mm) {
+                    currentYear = yy;
+                    currentMonth = mm - 1;
+                }
+            }
+
             saveAllState();
             document.getElementById('item-modal').classList.add('hidden');
             renderAll();
-            showToast('保存しました', 'success');
+            showToast(type === 'event' ? '予定を登録しました' : '仕事を登録しました（左の締切・仕事リストに反映）', 'success');
         });
 
         document.getElementById('delete-item-btn').addEventListener('click', () => {
@@ -1944,16 +2033,27 @@
                 return;
             }
             resBox.innerHTML = '<div class="text-slate-500">検索中...</div>';
-            const colNames = ['sharedWorkspaces', 'rooms', 'workspaces', 'syncRooms', 'teacherRooms', 'appData'];
+            const colPaths = [
+                ['sharedWorkspaces'],
+                ['rooms'],
+                ['workspaces'],
+                ['syncRooms'],
+                ['teacherRooms'],
+                ['appData'],
+                ['artifacts', 'todoapp-52211', 'public', 'data', 'rooms'],
+                ['artifacts', 'todoapp-52211', 'public', 'data', 'sharedWorkspaces'],
+                ['artifacts', 'default-app-id', 'public', 'data', 'rooms'],
+                ['artifacts', 'default-app-id', 'public', 'data', 'sharedWorkspaces']
+            ];
             const found = [];
-            for (const cName of colNames) {
+            for (const pathParts of colPaths) {
                 try {
-                    const snap = await getDocs(collection(db, cName));
-                    snap.forEach(d => found.push({ col: cName, id: d.id, data: d.data() }));
+                    const snap = await getDocs(collection(db, ...pathParts));
+                    snap.forEach(d => found.push({ col: pathParts.join('/'), id: d.id, data: d.data() }));
                 } catch (e) {}
             }
             if (found.length === 0) {
-                resBox.innerHTML = '<div class="text-slate-500">候補ドキュメントが見つかりませんでした</div>';
+                resBox.innerHTML = '<div class="text-slate-500">候補ドキュメントが見つかりませんでした（Firebase ConsoleのFirestore画面でコレクション名をご確認ください）</div>';
                 return;
             }
             resBox.innerHTML = '';
