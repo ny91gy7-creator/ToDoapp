@@ -1062,6 +1062,43 @@
             const colorClass = type === 'error' ? 'bg-rose-600 text-white' :
                                type === 'success' ? 'bg-emerald-600 text-white' :
                                'bg-slate-800 text-white';
+            el.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold animate-fade-in ${colorClass}`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.2s';
+                setTimeout(() => el.remove(), 200);
+            }, 2500);
+        }
+
+        async function hashPasscode(code) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode('school-todo-salt:' + code);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        const DAY_NAMES = ['日', '月', '火', '水', '木', '金', '土'];
+        const LOCAL_STORAGE_KEY = 'smart_school_todo_v2_data';
+        const CUSTOM_ROOM_KEY = 'smart_school_todo_room_id';
+        const DEFAULT_ROOM_ID = 'yurika-school-main';
+
+        // Firebase 構成（内蔵環境または専用プロジェクトへ自動接続）
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyDummyKeyForSmartSchoolTodoApp52211",
+            authDomain: "todoapp-52211.firebaseapp.com",
+            projectId: "todoapp-52211",
+            storageBucket: "todoapp-52211.firebasestorage.app",
+            messagingSenderId: "522110000000",
+            appId: "1:522110000000:web:52211abcdef"
+        };
+        const activeFirebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : DEFAULT_FIREBASE_CONFIG;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'smart-school-todo';
+
         // 5領域（仕事全般・授業・部活・株式会社・プライベート）のカラーパレット定義（12色対応）
         const COLOR_STYLES = {
             blue: {
