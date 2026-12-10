@@ -416,6 +416,7 @@
             </div>
 
             <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" id="restore-timetable-backup-btn" class="mr-auto px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs">↺ 直前の時間割バックアップから復元</button>
                 <button type="button" class="close-modal-btn px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">閉じる</button>
                 <button type="button" id="save-timetable-btn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">保存する</button>
             </div>
@@ -672,9 +673,43 @@
 
                 const rawPlans = localStorage.getItem(STORAGE_KEYS.lessonPlans);
                 if (rawPlans) lessonPlans = JSON.parse(rawPlans) || {};
+
+                // 旧キー名や別バージョンキーからの自動救出スキャン
+                if (Object.keys(timetable).length === 0) {
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const k = localStorage.key(i);
+                        if (!k || k === STORAGE_KEYS.timetable) continue;
+                        try {
+                            const val = JSON.parse(localStorage.getItem(k));
+                            if (val && typeof val === 'object') {
+                                if (val.timetable && typeof val.timetable === 'object' && Object.keys(val.timetable).length > 0) {
+                                    timetable = val.timetable;
+                                    break;
+                                }
+                                if (val['1-1'] || val['1-2'] || val['2-1'] || val['3-1']) {
+                                    timetable = val;
+                                    break;
+                                }
+                            }
+                        } catch (e) {}
+                    }
+                    if (Object.keys(timetable).length > 0) {
+                        localStorage.setItem(STORAGE_KEYS.timetable, JSON.stringify(timetable));
+                    }
+                }
             } catch (e) {
                 console.error("Local load error:", e);
             }
+        }
+
+        function saveTimetableSnapshot() {
+            try {
+                if (Object.keys(timetable).length === 0) return;
+                const histRaw = localStorage.getItem('smart_teacher_tt_snapshots_v1');
+                const hist = histRaw ? JSON.parse(histRaw) : [];
+                hist.unshift({ savedAt: new Date().toLocaleString('ja-JP'), timetable: { ...timetable }, terms: { ...terms } });
+                localStorage.setItem('smart_teacher_tt_snapshots_v1', JSON.stringify(hist.slice(0, 10)));
+            } catch (e) {}
         }
 
         function saveAllState(pushToCloud = true) {
@@ -686,6 +721,7 @@
                 localStorage.setItem(STORAGE_KEYS.terms, JSON.stringify(terms));
                 localStorage.setItem(STORAGE_KEYS.dayMemos, JSON.stringify(dayMemos));
                 localStorage.setItem(STORAGE_KEYS.lessonPlans, JSON.stringify(lessonPlans));
+                saveTimetableSnapshot();
             } catch (e) {
                 console.error("Local save error:", e);
             }
@@ -1515,6 +1551,26 @@
             document.getElementById('timetable-modal').classList.add('hidden');
             renderAll();
             showToast('時間割・学期設定を保存しました', 'success');
+        });
+
+        document.getElementById('restore-timetable-backup-btn').addEventListener('click', () => {
+            try {
+                const histRaw = localStorage.getItem('smart_teacher_tt_snapshots_v1');
+                const hist = histRaw ? JSON.parse(histRaw) : [];
+                if (hist.length === 0) {
+                    showToast('復元可能なバックアップ履歴がありません', 'error');
+                    return;
+                }
+                const latest = hist[0];
+                timetable = { ...latest.timetable };
+                if (latest.terms) terms = { ...terms, ...latest.terms };
+                saveAllState();
+                openTimetableModal();
+                renderAll();
+                showToast(`${latest.savedAt} の時間割を復元しました`, 'success');
+            } catch (e) {
+                showToast('復元に失敗しました', 'error');
+            }
         });
 
         // 引継ぎ資料生成（1行＝1項目構造化）
