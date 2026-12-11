@@ -113,7 +113,66 @@
         <!-- ========================================================= -->
         <section id="view-calendar" class="view-section grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-            <!-- 左カラム：選択日の授業・時間割 -->
+            <!-- 左カラム：選択日の詳細＆仕事・締切リスト -->
+            <div class="lg:col-span-3 space-y-4">
+                <!-- 選択日の予定・仕事 -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <h3 id="selected-date-items-title" class="text-sm font-extrabold text-slate-800">--月--日の予定・仕事</h3>
+                        <button type="button" id="quick-add-selected-date-btn" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold">＋ 追加</button>
+                    </div>
+                    <div id="selected-date-items-list" class="mt-2.5 space-y-2 max-h-[260px] overflow-y-auto"></div>
+                </div>
+
+                <!-- 仕事・締切リスト -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <h3 class="text-sm font-extrabold text-slate-800">✅ 仕事・締切リスト</h3>
+                        <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-[11px] font-bold">
+                            <button type="button" data-scope="active" class="task-scope-btn px-2 py-0.5 rounded bg-white text-indigo-700 shadow-2xs">未完了</button>
+                            <button type="button" data-scope="done" class="task-scope-btn px-2 py-0.5 rounded text-slate-600">完了済</button>
+                        </div>
+                    </div>
+                    <div id="task-list-container" class="mt-2.5 space-y-2 max-h-[380px] overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <!-- 中央カラム：月間カレンダー -->
+            <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="prev-month-btn" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">◀ 前月</button>
+                        <h2 id="calendar-month-title" class="text-base sm:text-lg font-black text-slate-900 px-1">2026年 12月</h2>
+                        <button type="button" id="next-month-btn" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">次月 ▶</button>
+                        <button type="button" id="today-btn" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold border border-indigo-200">今日</button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <label class="inline-flex items-center gap-1 text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-xl cursor-pointer">
+                            <input type="checkbox" id="filter-student-only" class="rounded text-indigo-600">
+                            <span>📢 生徒共有のみ</span>
+                        </label>
+                        <button type="button" id="open-add-item-btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs">
+                            ＋ 予定・仕事追加
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 曜日ヘッダー（月曜始まり） -->
+                <div class="grid grid-cols-7 gap-1 text-center text-xs font-extrabold pb-1.5 border-b border-slate-200">
+                    <div class="text-slate-600">月</div>
+                    <div class="text-slate-600">火</div>
+                    <div class="text-slate-600">水</div>
+                    <div class="text-slate-600">木</div>
+                    <div class="text-slate-600">金</div>
+                    <div class="text-sky-600">土</div>
+                    <div class="text-rose-600">日</div>
+                </div>
+
+                <!-- カレンダーグリッド -->
+                <div id="calendar-grid" class="grid grid-cols-7 gap-1 mt-1"></div>
+            </div>
+
+            <!-- 右カラム：選択日の授業・時間割 -->
             <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5">
                 <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                     <div>
@@ -153,100 +212,56 @@
                 <!-- 1〜7限リスト -->
                 <div id="selected-date-periods-list" class="mt-3 space-y-1.5"></div>
             </div>
-
-            <!-- 中央カラム：月間カレンダー -->
-            <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div class="flex items-center gap-2">
-                        <button type="button" id="prev-month-btn" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">◀ 前月</button>
-                        <h2 id="calendar-month-title" class="text-base sm:text-lg font-black text-slate-900 px-1">2026年 12月</h2>
-                        <button type="button" id="next-month-btn" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">次月 ▶</button>
-                        <button type="button" id="today-btn" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold border border-indigo-200">今日</button>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <label class="inline-flex items-center gap-1 text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-xl cursor-pointer">
-                            <input type="checkbox" id="filter-student-only" class="rounded text-indigo-600">
-                            <span>📢 生徒共有のみ</span>
-                        </label>
-                        <button type="button" id="open-add-item-btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs">
-                            ＋ 予定・仕事追加
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 曜日ヘッダー（月曜始まり） -->
-                <div class="grid grid-cols-7 gap-1 text-center text-xs font-extrabold pb-1.5 border-b border-slate-200">
-                    <div class="text-slate-600">月</div>
-                    <div class="text-slate-600">火</div>
-                    <div class="text-slate-600">水</div>
-                    <div class="text-slate-600">木</div>
-                    <div class="text-slate-600">金</div>
-                    <div class="text-sky-600">土</div>
-                    <div class="text-rose-600">日</div>
-                </div>
-
-                <!-- カレンダーグリッド -->
-                <div id="calendar-grid" class="grid grid-cols-7 gap-1 mt-1"></div>
-            </div>
-
-            <!-- 右カラム：選択日の詳細＆仕事・締切リスト -->
-            <div class="lg:col-span-3 space-y-4">
-                <!-- 選択日の予定・仕事 -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5">
-                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                        <h3 id="selected-date-items-title" class="text-sm font-extrabold text-slate-800">--月--日の予定・仕事</h3>
-                        <button type="button" id="quick-add-selected-date-btn" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold">＋ 追加</button>
-                    </div>
-                    <div id="selected-date-items-list" class="mt-2.5 space-y-2 max-h-[260px] overflow-y-auto"></div>
-                </div>
-
-                <!-- 仕事・締切リスト -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5">
-                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                        <h3 class="text-sm font-extrabold text-slate-800">✅ 仕事・締切リスト</h3>
-                        <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-[11px] font-bold">
-                            <button type="button" data-scope="active" class="task-scope-btn px-2 py-0.5 rounded bg-white text-indigo-700 shadow-2xs">未完了</button>
-                            <button type="button" data-scope="done" class="task-scope-btn px-2 py-0.5 rounded text-slate-600">完了済</button>
-                        </div>
-                    </div>
-                    <div id="task-list-container" class="mt-2.5 space-y-2 max-h-[380px] overflow-y-auto"></div>
-                </div>
-            </div>
         </section>
 
         <!-- ========================================================= -->
         <!-- ビュー2：領域別ボード（PC3列横並び＆並び順変更対応） -->
         <!-- ========================================================= -->
         <section id="view-board" class="view-section hidden space-y-3">
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h2 class="text-base font-extrabold text-slate-900">🗂️ 領域別ボード（校務・学年・分掌・企業など）</h2>
-                    <p class="text-xs text-slate-500">項目が多い領域を横並びに配置して、スクロールを減らしながら全体を一望できます。</p>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900">🗂️ 領域別ボード（校務・学年・分掌・企業など）</h2>
+                        <p class="text-xs text-slate-500">表示する領域や種別（仕事・予定）を選んで、必要なボードだけを横並びで一望できます。</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                            <span class="text-xs font-bold text-slate-600">📌 載せる種別:</span>
+                            <select id="board-type-filter-select" class="bg-transparent text-xs font-extrabold text-slate-800 cursor-pointer focus:outline-none">
+                                <option value="all">仕事・予定すべて</option>
+                                <option value="task">✅ 仕事のみ</option>
+                                <option value="event">📅 予定のみ</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                            <span class="text-xs font-bold text-slate-600">🗂️ 領域の並び:</span>
+                            <select id="board-project-sort-select" class="bg-transparent text-xs font-extrabold text-indigo-700 cursor-pointer focus:outline-none">
+                                <option value="manual">標準順（◀▶手動並び順）</option>
+                                <option value="count_desc">項目が多い順（横並び最適）</option>
+                                <option value="count_asc">項目が少ない順</option>
+                                <option value="name">領域名順</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                            <span class="text-xs font-bold text-slate-600">↕️ 中身の並び:</span>
+                            <select id="board-item-sort-select" class="bg-transparent text-xs font-extrabold text-slate-800 cursor-pointer focus:outline-none">
+                                <option value="date_asc">日付・締切が近い順</option>
+                                <option value="date_desc">日付が新しい順</option>
+                                <option value="task_first">仕事優先（仕事→予定）</option>
+                                <option value="event_first">予定優先（予定→仕事）</option>
+                                <option value="title">タイトル順</option>
+                            </select>
+                        </div>
+                        <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl cursor-pointer">
+                            <input type="checkbox" id="board-hide-done-checkbox" checked class="rounded text-indigo-600">
+                            <span>完了済を隠す</span>
+                        </label>
+                    </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200">
-                        <span class="text-xs font-bold text-slate-600">🗂️ 領域の並び:</span>
-                        <select id="board-project-sort-select" class="bg-transparent text-xs font-extrabold text-indigo-700 cursor-pointer focus:outline-none">
-                            <option value="manual">標準順（◀▶手動並び順）</option>
-                            <option value="count_desc">項目が多い順（横並び最適）</option>
-                            <option value="count_asc">項目が少ない順</option>
-                            <option value="name">領域名順</option>
-                        </select>
-                    </div>
-                    <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200">
-                        <span class="text-xs font-bold text-slate-600">↕️ 中身の並び:</span>
-                        <select id="board-item-sort-select" class="bg-transparent text-xs font-extrabold text-slate-800 cursor-pointer focus:outline-none">
-                            <option value="date_asc">日付・締切が近い順</option>
-                            <option value="date_desc">日付が新しい順</option>
-                            <option value="task_first">仕事優先（仕事→予定）</option>
-                            <option value="event_first">予定優先（予定→仕事）</option>
-                            <option value="title">タイトル順</option>
-                        </select>
-                    </div>
-                    <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl cursor-pointer">
-                        <input type="checkbox" id="board-hide-done-checkbox" checked class="rounded text-indigo-600">
-                        <span>完了済を隠す</span>
-                    </label>
+                <!-- 表示する領域の選択バー -->
+                <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold text-slate-600">👁️ ボードに載せる領域:</span>
+                    <div id="board-project-visibility-bar" class="flex flex-wrap items-center gap-1.5"></div>
                 </div>
             </div>
 
@@ -263,10 +278,10 @@
                     <p class="text-xs text-slate-500">祝日・土日・授業変更（カット/振替）を自動反映した実授業日ごとに進度メモと色分けができます（先頭は次回授業日に自動スクロール）。</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
-                        <button type="button" data-term="term1" class="lesson-term-btn px-2.5 py-1 rounded-lg hover:bg-white">1学期</button>
-                        <button type="button" data-term="term2" class="lesson-term-btn px-2.5 py-1 rounded-lg hover:bg-white">2学期</button>
-                        <button type="button" data-term="term3" class="lesson-term-btn px-2.5 py-1 rounded-lg hover:bg-white">3学期</button>
+                    <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+                        <button type="button" data-term="term1" class="lesson-term-btn px-2.5 py-1 rounded-lg hover:bg-white text-slate-700">1学期</button>
+                        <button type="button" data-term="term2" class="lesson-term-btn px-2.5 py-1 rounded-lg hover:bg-white text-slate-700">2学期</button>
+                        <button type="button" data-term="term3" class="lesson-term-btn px-2.5 py-1 rounded-lg hover:bg-white text-slate-700">3学期</button>
                         <button type="button" data-term="year" class="lesson-term-btn px-2.5 py-1 rounded-lg bg-white text-indigo-700 shadow-2xs">年間</button>
                     </div>
                     <div class="flex items-center gap-1.5 text-xs font-bold">
@@ -287,9 +302,19 @@
             <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 class="text-base font-extrabold text-slate-900">🏆 部活動スケジュール管理</h2>
-                    <p class="text-xs text-slate-500">練習時間・場所・大会名を一元管理。生徒共有の学校行事も薄く表示されるため計画が立てやすく、大会はメインの「予定・仕事」にも自動連動します。</p>
+                    <p class="text-xs text-slate-500">練習時間・場所・大会名を一元管理。部活カレンダーに重ねて表示する予定・仕事も自由に選択できます。</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                        <span class="text-xs font-bold text-slate-600">📌 重ねて載せる予定・仕事:</span>
+                        <select id="club-overlay-filter-select" class="bg-transparent text-xs font-extrabold text-indigo-700 cursor-pointer focus:outline-none">
+                            <option value="student">📢 生徒共有のみ</option>
+                            <option value="club_and_student">📢 生徒共有 ＋ 部活領域の仕事・予定</option>
+                            <option value="all_events">📅 すべての予定</option>
+                            <option value="all">📋 すべての予定・仕事</option>
+                            <option value="none">表示しない</option>
+                        </select>
+                    </div>
                     <button type="button" id="open-club-bulk-modal-btn" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">
                         🔁 定例練習を一括登録
                     </button>
@@ -1358,32 +1383,67 @@
         // =========================================================
         // 7. 領域別ボードレンダリング（PC3列横並び＆並び順変更）
         // =========================================================
+        let hiddenBoardProjectIds = new Set();
+
+        function renderBoardVisibilityBar() {
+            const bar = document.getElementById('board-project-visibility-bar');
+            if (!bar) return;
+            bar.innerHTML = '';
+            projects.forEach(p => {
+                const isVisible = !hiddenBoardProjectIds.has(p.id);
+                const label = document.createElement('label');
+                label.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold cursor-pointer transition-all ${
+                    isVisible ? 'bg-indigo-50 border-indigo-200 text-indigo-800' : 'bg-slate-50 border-slate-200 text-slate-400'
+                }`;
+                label.innerHTML = `
+                    <input type="checkbox" ${isVisible ? 'checked' : ''} class="rounded text-indigo-600">
+                    <span>${p.name}</span>
+                `;
+                label.querySelector('input').addEventListener('change', (e) => {
+                    if (e.target.checked) {
+                        hiddenBoardProjectIds.delete(p.id);
+                    } else {
+                        hiddenBoardProjectIds.add(p.id);
+                    }
+                    renderBoardView();
+                });
+                bar.appendChild(label);
+            });
+        }
+
         function renderBoardView() {
+            renderBoardVisibilityBar();
             const container = document.getElementById('board-columns-container');
             const projSort = document.getElementById('board-project-sort-select').value;
             const itemSort = document.getElementById('board-item-sort-select').value;
+            const typeFilter = document.getElementById('board-type-filter-select').value;
             const hideDone = document.getElementById('board-hide-done-checkbox').checked;
 
-            const enriched = projects.map((proj, idx) => {
-                let pItems = items.filter(it => it.projectId === proj.id && isDateInSelectedAcademicYear(it.date));
-                if (hideDone) pItems = pItems.filter(it => !it.done);
+            const enriched = projects
+                .map((proj, idx) => ({ proj, idx }))
+                .filter(({ proj }) => !hiddenBoardProjectIds.has(proj.id))
+                .map(({ proj, idx }) => {
+                    let pItems = items.filter(it => it.projectId === proj.id && isDateInSelectedAcademicYear(it.date));
+                    if (typeFilter === 'task') pItems = pItems.filter(it => it.type === 'task');
+                    if (typeFilter === 'event') pItems = pItems.filter(it => it.type === 'event');
+                    if (hideDone) pItems = pItems.filter(it => !it.done);
 
-                pItems.sort((a, b) => {
-                    if (itemSort === 'date_asc') return (a.date || '9999').localeCompare(b.date || '9999');
-                    if (itemSort === 'date_desc') return (b.date || '').localeCompare(a.date || '');
-                    if (itemSort === 'task_first') {
-                        if (a.type !== b.type) return a.type === 'task' ? -1 : 1;
-                        return (a.date || '').localeCompare(b.date || '');
-                    }
-                    if (itemSort === 'event_first') {
-                        if (a.type !== b.type) return a.type === 'event' ? -1 : 1;
-                        return (a.date || '').localeCompare(b.date || '');
-                    }
-                    return (a.title || '').localeCompare(b.title || '');
+                    pItems.sort((a, b) => {
+                        if (itemSort === 'date_asc') return (a.date || '9999').localeCompare(b.date || '9999');
+                        if (itemSort === 'date_desc') return (b.date || '').localeCompare(a.date || '');
+                        if (itemSort === 'task_first') {
+                            if (a.type !== b.type) return a.type === 'task' ? -1 : 1;
+                            return (a.date || '').localeCompare(b.date || '');
+                        }
+                        if (itemSort === 'event_first') {
+                            if (a.type !== b.type) return a.type === 'event' ? -1 : 1;
+                            return (a.date || '').localeCompare(b.date || '');
+                        }
+                        return (a.title || '').localeCompare(b.title || '');
+                    });
+
+                    return { proj, idx, pItems };
                 });
-
-                return { proj, idx, pItems };
-            });
 
             if (projSort === 'count_desc') {
                 enriched.sort((a, b) => b.pItems.length - a.pItems.length);
@@ -1714,7 +1774,17 @@
                 const isToday = dateStr === todayStr;
 
                 const dayClubs = clubEvents.filter(c => c.date === dateStr);
-                const studentEvents = items.filter(it => it.date === dateStr && it.isStudentShared);
+                const overlayMode = document.getElementById('club-overlay-filter-select')?.value || 'student';
+                const clubProjIds = projects.filter(p => p.name.includes('部活')).map(p => p.id);
+                const overlayItems = items.filter(it => {
+                    if (it.date !== dateStr) return false;
+                    if (it.id && it.id.startsWith('linked_')) return false;
+                    if (overlayMode === 'none') return false;
+                    if (overlayMode === 'student') return !!it.isStudentShared;
+                    if (overlayMode === 'club_and_student') return !!it.isStudentShared || clubProjIds.includes(it.projectId);
+                    if (overlayMode === 'all_events') return it.type === 'event';
+                    return true;
+                });
 
                 const cell = document.createElement('div');
                 cell.className = `calendar-cell p-1.5 rounded-xl border cursor-pointer flex flex-col justify-between ${
@@ -1735,8 +1805,9 @@
                 });
 
                 let studentHtml = '';
-                studentEvents.forEach(se => {
-                    studentHtml += `<div class="text-[9px] text-slate-400 truncate pl-0.5">📢 ${se.title}</div>`;
+                overlayItems.forEach(se => {
+                    const icon = se.type === 'task' ? '☑' : '📢';
+                    studentHtml += `<div class="text-[9px] text-slate-400 truncate pl-0.5 ${se.done ? 'line-through' : ''}">${icon} ${se.title}</div>`;
                 });
 
                 cell.innerHTML = `
@@ -2189,30 +2260,31 @@
         });
 
         // ボードコントロール
+        document.getElementById('board-type-filter-select').addEventListener('change', renderBoardView);
         document.getElementById('board-project-sort-select').addEventListener('change', renderBoardView);
         document.getElementById('board-item-sort-select').addEventListener('change', renderBoardView);
         document.getElementById('board-hide-done-checkbox').addEventListener('change', renderBoardView);
 
+        // 部活重ね表示コントロール
+        document.getElementById('club-overlay-filter-select').addEventListener('change', renderClubView);
+
         // 授業進度コントロール
         document.querySelectorAll('.lesson-term-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                document.querySelectorAll('.lesson-term-btn').forEach(b => b.classList.remove('bg-white', 'text-indigo-700', 'shadow-2xs'));
+                document.querySelectorAll('.lesson-term-btn').forEach(b => {
+                    b.classList.remove('bg-white', 'text-indigo-700', 'shadow-2xs');
+                    b.classList.add('text-slate-700');
+                });
                 btn.classList.add('bg-white', 'text-indigo-700', 'shadow-2xs');
+
                 const y = Number(selectedAcademicYear === 'all' ? defaultAcademicYear : selectedAcademicYear);
                 const t = btn.dataset.term;
-                if (t === 'term1') {
-                    document.getElementById('lesson-start-date').value = `${y}-04-01`;
-                    document.getElementById('lesson-end-date').value = `${y}-07-31`;
-                } else if (t === 'term2') {
-                    document.getElementById('lesson-start-date').value = `${y}-08-25`;
-                    document.getElementById('lesson-end-date').value = `${y}-12-25`;
-                } else if (t === 'term3') {
-                    document.getElementById('lesson-start-date').value = `${y + 1}-01-08`;
-                    document.getElementById('lesson-end-date').value = `${y + 1}-03-25`;
-                } else {
-                    document.getElementById('lesson-start-date').value = `${y}-04-01`;
-                    document.getElementById('lesson-end-date').value = `${y + 1}-03-31`;
-                }
+                const sInp = document.getElementById('lesson-start-date');
+                const eInp = document.getElementById('lesson-end-date');
+                if (t === 'term1') { sInp.value = `${y}-04-08`; eInp.value = `${y}-07-20`; }
+                else if (t === 'term2') { sInp.value = `${y}-08-25`; eInp.value = `${y}-12-24`; }
+                else if (t === 'term3') { sInp.value = `${y + 1}-01-08`; eInp.value = `${y + 1}-03-24`; }
+                else { sInp.value = `${y}-04-01`; eInp.value = `${y + 1}-03-31`; }
                 renderLessonsView();
             });
         });
