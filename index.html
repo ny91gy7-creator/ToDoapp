@@ -1078,10 +1078,10 @@
                 const displayVal = isModified ? (ov.subject || '') : baseSubj;
                 const notMine = isModified ? !!ov.notMine : false;
                 const sourceSlot = isModified ? (ov.sourceSlot || '') : '';
-                const isCutOnly = isModified && notMine && !displayVal;
+                const isPureCut = isModified && (!!ov.isCut || (notMine && !displayVal && !sourceSlot));
 
                 const slotBadgeText = isModified
-                    ? (isCutOnly ? '授業カット' : (sourceSlot ? `${sourceSlot}の授業` : (notMine ? '関係なし' : '変更')))
+                    ? (isPureCut ? '授業カット' : (sourceSlot ? `${sourceSlot}の授業` : (notMine ? '関係なし' : '変更')))
                     : `${dowNames[dow]}${period}`;
 
                 const ptBase = (mode === 'short') ? periodTimes.short[period] : periodTimes.regular[period];
@@ -1090,12 +1090,25 @@
                 const card = document.createElement('div');
                 card.className = `p-2 rounded-xl border ${isModified ? 'bg-amber-50/70 border-amber-300' : 'bg-slate-50/70 border-slate-200'}`;
 
+                let mainTextHtml = '';
+                if (isPureCut) {
+                    mainTextHtml = `<span class="text-rose-600 font-extrabold">✂️ 授業カット</span>`;
+                } else if (displayVal) {
+                    mainTextHtml = notMine
+                        ? `<span class="text-slate-600 font-bold">${displayVal}</span>`
+                        : `<span class="${isModified ? 'text-amber-950' : 'text-slate-800'}">${displayVal}</span>`;
+                } else if (sourceSlot) {
+                    mainTextHtml = `<span class="text-slate-500 font-bold">空き（${sourceSlot}の授業）</span>`;
+                } else {
+                    mainTextHtml = `<span class="text-slate-400 font-normal">空き</span>`;
+                }
+
                 card.innerHTML = `
                     <div class="flex items-center gap-1.5 text-xs">
                         <span class="w-6 h-6 rounded-lg ${isModified ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-700'} font-black flex items-center justify-center shrink-0">${period}</span>
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold shrink-0 ${isModified ? 'bg-amber-200 text-amber-900' : 'bg-white border border-slate-200 text-slate-600'}">${slotBadgeText}</span>
-                        <div class="flex-1 min-w-0 font-extrabold truncate ${notMine ? 'text-slate-400 line-through' : (isModified ? 'text-amber-950' : 'text-slate-800')}">
-                            ${displayVal || (isCutOnly ? '<span class="text-rose-600 font-bold no-underline">✂️ 授業カット（空き）</span>' : '<span class="text-slate-400 font-normal">空き</span>')}
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold shrink-0 ${isPureCut ? 'bg-rose-100 text-rose-800' : isModified ? 'bg-amber-200 text-amber-900' : 'bg-white border border-slate-200 text-slate-600'}">${slotBadgeText}</span>
+                        <div class="flex-1 min-w-0 font-extrabold truncate">
+                            ${mainTextHtml}
                         </div>
                         <button type="button" data-period="${period}" class="tt-toggle-edit-btn px-2 py-0.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-600 shrink-0">変更</button>
                     </div>
@@ -1177,12 +1190,13 @@
                     timetableOverrides[`${selectedDateStr}_${p}`] = {
                         subject: '',
                         sourceSlot: '',
-                        notMine: true
+                        notMine: true,
+                        isCut: true
                     };
                     saveAllState();
                     renderSelectedDateTimetable();
                     if (currentView === 'lessons') renderLessonsView();
-                    showToast(`${p}限を授業カット（空き）にしました`);
+                    showToast(`${p}限を授業カットにしました`);
                 });
             });
 
@@ -1204,7 +1218,8 @@
                     timetableOverrides[`${selectedDateStr}_${p}`] = {
                         subject: subj,
                         sourceSlot: slot,
-                        notMine: nm
+                        notMine: nm,
+                        isCut: false
                     };
                     saveAllState();
                     renderSelectedDateTimetable();
