@@ -1206,18 +1206,22 @@
                 }
 
                 card.innerHTML = `
-                    <div class="flex items-center gap-1.5 text-xs">
-                        <span class="w-6 h-6 rounded-lg ${isOrangeCard ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-700'} font-black flex items-center justify-center shrink-0">${period}</span>
-                        ${timeRangeStr ? `<span class="text-[10px] font-bold text-slate-400 tracking-tighter shrink-0">${timeRangeStr}</span>` : ''}
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold shrink-0 ${isOrangeCard ? 'bg-amber-200 text-amber-900' : isModified ? 'bg-slate-200 text-slate-600' : 'bg-white border border-slate-200 text-slate-600'}">${slotBadgeText}</span>
-                        <div class="flex-1 min-w-0 font-extrabold truncate">
-                            ${mainTextHtml}
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-7 rounded-lg ${isOrangeCard ? 'bg-amber-500 text-white' : 'bg-slate-200/90 text-slate-700'} text-xs font-black flex items-center justify-center shrink-0">${period}</span>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5 text-[10px] leading-none mb-1">
+                                <span class="px-1.5 py-0.5 rounded font-extrabold shrink-0 ${isOrangeCard ? 'bg-amber-200 text-amber-900' : isModified ? 'bg-slate-200 text-slate-600' : 'bg-white border border-slate-200 text-slate-600'}">${slotBadgeText}</span>
+                                ${timeRangeStr ? `<span class="font-semibold text-slate-400 tracking-tight">${timeRangeStr}</span>` : ''}
+                            </div>
+                            <div class="text-xs font-extrabold leading-snug break-words">
+                                ${mainTextHtml || '<span class="text-slate-400 font-normal">—</span>'}
+                            </div>
                         </div>
-                        <button type="button" data-period="${period}" class="tt-toggle-edit-btn px-2 py-0.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-600 shrink-0">変更</button>
+                        <button type="button" data-period="${period}" class="tt-toggle-edit-btn px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-600 shrink-0">変更</button>
                     </div>
-                    ${isModified && baseSubj ? `<div class="mt-1 pl-7 text-[10px] text-slate-500">元(${dowNames[dow]}${period}): ${baseSubj}</div>` : ''}
+                    ${isModified && baseSubj ? `<div class="mt-1 pl-8 text-[10px] text-slate-500">元(${dowNames[dow]}${period}): ${baseSubj}</div>` : ''}
                     ${mode === 'custom' ? `
-                        <div class="mt-1.5 pl-7 flex items-center gap-1 text-[11px]">
+                        <div class="mt-1.5 pl-8 flex items-center gap-1 text-[11px]">
                             <input type="time" data-period="${period}" data-field="start" value="${ptCustom.start}" class="custom-ptime-input px-1.5 py-0.5 rounded border border-indigo-200 bg-white font-bold">
                             <span>〜</span>
                             <input type="time" data-period="${period}" data-field="end" value="${ptCustom.end}" class="custom-ptime-input px-1.5 py-0.5 rounded border border-indigo-200 bg-white font-bold">
