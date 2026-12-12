@@ -121,7 +121,29 @@
                         <h3 id="selected-date-items-title" class="text-sm font-extrabold text-slate-800">--月--日の予定・仕事</h3>
                         <button type="button" id="quick-add-selected-date-btn" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold">＋ 追加</button>
                     </div>
-                    <div id="selected-date-items-list" class="mt-2.5 space-y-2 max-h-[260px] overflow-y-auto"></div>
+                    <div id="selected-date-items-list" class="mt-2.5 space-y-2 max-h-[200px] overflow-y-auto"></div>
+                </div>
+
+                <!-- 選択日の事務的連絡＆気づきメモ（1行1件カウント） -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                        <h3 id="selected-date-memo-title" class="text-sm font-extrabold text-slate-800">📝 --月--日のメモ</h3>
+                        <span id="selected-date-memo-total-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-extrabold">計 0件</span>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold text-indigo-700">📋 事務的連絡</span>
+                            <span id="day-memo-admin-count" class="text-[11px] font-extrabold text-indigo-600">0件</span>
+                        </div>
+                        <textarea id="day-memo-admin-textarea" rows="3" class="w-full p-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs leading-relaxed" placeholder="1行1件で入力（連絡事項・手続き等）..."></textarea>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold text-amber-700">💡 気づき・改善メモ</span>
+                            <span id="day-memo-insight-count" class="text-[11px] font-extrabold text-amber-600">0件</span>
+                        </div>
+                        <textarea id="day-memo-insight-textarea" rows="3" class="w-full p-2 rounded-xl border border-slate-200 bg-amber-50/20 focus:bg-white text-xs leading-relaxed" placeholder="1行1件で入力（来年度への改善・反省等）..."></textarea>
+                    </div>
                 </div>
 
                 <!-- 仕事・締切リスト -->
@@ -133,7 +155,7 @@
                             <button type="button" data-scope="done" class="task-scope-btn px-2 py-0.5 rounded text-slate-600">完了済</button>
                         </div>
                     </div>
-                    <div id="task-list-container" class="mt-2.5 space-y-2 max-h-[380px] overflow-y-auto"></div>
+                    <div id="task-list-container" class="mt-2.5 space-y-2 max-h-[260px] overflow-y-auto"></div>
                 </div>
             </div>
 
@@ -570,6 +592,7 @@
                 <select id="handover-project-filter" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold"></select>
                 <button type="button" id="gen-handover-tasks-btn" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold border border-indigo-200">🗂️ 校務・仕事記録を出力</button>
                 <button type="button" id="gen-handover-lessons-btn" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold border border-emerald-200">📚 1年間の授業記録を出力</button>
+                <button type="button" id="gen-handover-memos-btn" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-extrabold border border-amber-200">📝 事務連絡・気づきメモを出力</button>
                 <button type="button" id="gen-handover-all-btn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold">✨ すべてまとめて出力</button>
                 <button type="button" id="copy-handover-btn" class="ml-auto px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">📋 クリップボードにコピー</button>
             </div>
@@ -755,6 +778,7 @@
             schoolBreaks: 'school_planner_school_breaks_v1',
             subjectOrder: 'school_planner_subject_order_v1',
             clubEvents: 'school_planner_club_events_v1',
+            freeMemos: 'school_planner_free_memos_v1',
             syncConfig: 'school_planner_sync_config_v1'
         };
 
@@ -801,6 +825,7 @@
         let schoolBreaks = [];
         let subjectOrder = [];
         let clubEvents = [];
+        let freeMemos = { byDate: {} };
         let syncConfig = { roomId: '', firebaseConfigStr: '' };
 
         const now = new Date();
@@ -964,6 +989,9 @@
                 const rawClub = localStorage.getItem(STORAGE_KEYS.clubEvents);
                 if (rawClub) clubEvents = JSON.parse(rawClub);
 
+                const rawMemos = localStorage.getItem(STORAGE_KEYS.freeMemos);
+                if (rawMemos) freeMemos = JSON.parse(rawMemos);
+
                 const rawSync = localStorage.getItem(STORAGE_KEYS.syncConfig);
                 if (rawSync) syncConfig = JSON.parse(rawSync);
             } catch (e) {
@@ -992,6 +1020,7 @@
                 localStorage.setItem(STORAGE_KEYS.schoolBreaks, JSON.stringify(schoolBreaks));
                 localStorage.setItem(STORAGE_KEYS.subjectOrder, JSON.stringify(subjectOrder));
                 localStorage.setItem(STORAGE_KEYS.clubEvents, JSON.stringify(clubEvents));
+                localStorage.setItem(STORAGE_KEYS.freeMemos, JSON.stringify(freeMemos));
                 localStorage.setItem(STORAGE_KEYS.syncConfig, JSON.stringify(syncConfig));
             } catch (e) {
                 console.error(e);
@@ -1018,7 +1047,7 @@
             return JSON.stringify({
                 items, projects, timetable, timetableOverrides,
                 dayScheduleModes, customPeriodTimes, periodTimes,
-                lessonNotes, lessonColors, lessonPlans, customLessonCards, schoolBreaks, subjectOrder, clubEvents
+                lessonNotes, lessonColors, lessonPlans, customLessonCards, schoolBreaks, subjectOrder, clubEvents, freeMemos
             });
         }
 
@@ -1040,6 +1069,7 @@
                 if (Array.isArray(d.schoolBreaks)) schoolBreaks = d.schoolBreaks;
                 if (Array.isArray(d.subjectOrder)) subjectOrder = d.subjectOrder;
                 if (Array.isArray(d.clubEvents)) clubEvents = d.clubEvents;
+                if (d.freeMemos) freeMemos = d.freeMemos;
                 saveAllState(false);
                 renderAll();
             } catch (e) {
@@ -1426,6 +1456,7 @@
                     renderCalendar();
                     renderSelectedDateTimetable();
                     renderSelectedDateItems();
+                    renderSelectedDateMemos();
                 });
 
                 grid.appendChild(cell);
@@ -2207,32 +2238,48 @@
                 });
             }
 
-            if (mode === 'lessons' || mode === 'all') {
-                initLessonDateRange();
-                const startStr = document.getElementById('lesson-start-date').value;
-                const endStr = document.getElementById('lesson-end-date').value;
-                const subjects = getActiveSubjectsList();
-                const occMap = computeLessonOccurrences(startStr, endStr);
+            if (mode === 'memos' || mode === 'all') {
+                const byDate = freeMemos.byDate || {};
+                const dates = Object.keys(byDate)
+                    .filter(d => isDateInSelectedAcademicYear(d))
+                    .sort();
+
+                const adminEntries = [];
+                const insightEntries = [];
+
+                dates.forEach(d => {
+                    const entry = byDate[d] || {};
+                    (entry.adminText || '').split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
+                        adminEntries.push({ date: d, text: line });
+                    });
+                    (entry.insightText || '').split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
+                        insightEntries.push({ date: d, text: line });
+                    });
+                });
 
                 out.push(`========================================`);
-                out.push(`【授業・進度 1年間振り返り記録（${startStr} 〜 ${endStr}）】`);
+                out.push(`【事務的連絡・気づきメモ 引継ぎ一覧（${selectedAcademicYear === 'all' ? '全年度' : selectedAcademicYear + '年度'}）】`);
                 out.push(`========================================\n`);
 
-                subjects.forEach(subj => {
-                    const list = occMap[subj] || [];
-                    out.push(`◆ 科目: ${subj}（実施回数: 全${list.length}回）`);
-                    if (lessonPlans[subj]) out.push(`  [全体計画メモ] ${lessonPlans[subj]}`);
-                    list.forEach((occ, idx) => {
-                        const key = `${subj}__${occ.dateStr}_${occ.period}`;
-                        const note = lessonNotes[key] || '';
-                        const cIdx = lessonColors[key] || 0;
-                        const mark = cIdx > 0 ? '★重要/考査等 ' : '';
-                        if (note || cIdx > 0) {
-                            out.push(`  ・第${idx + 1}回 ${occ.label}: ${mark}${note}`);
-                        }
+                out.push(`■ 事務的連絡・確認事項（計 ${adminEntries.length}件）`);
+                if (adminEntries.length === 0) {
+                    out.push(`  （記録なし）`);
+                } else {
+                    adminEntries.forEach((item, idx) => {
+                        out.push(`  ${idx + 1}. [${item.date}] ${item.text}`);
                     });
-                    out.push('');
-                });
+                }
+                out.push('');
+
+                out.push(`■ 気づき・来年度への改善点（計 ${insightEntries.length}件）`);
+                if (insightEntries.length === 0) {
+                    out.push(`  （記録なし）`);
+                } else {
+                    insightEntries.forEach((item, idx) => {
+                        out.push(`  ${idx + 1}. [${item.date}] ${item.text}`);
+                    });
+                }
+                out.push('');
             }
 
             document.getElementById('handover-output-textarea').value = out.join('\n');
@@ -2269,10 +2316,42 @@
         // =========================================================
         // 11. 全体再描画＆イベントリスナー登録
         // =========================================================
+        function countNonEmptyLines(text) {
+            return (text || '').split('\n').map(l => l.trim()).filter(Boolean).length;
+        }
+
+        function ensureDayMemoObj(dateStr) {
+            if (!freeMemos || typeof freeMemos !== 'object') freeMemos = { byDate: {} };
+            if (!freeMemos.byDate) freeMemos.byDate = {};
+            if (!freeMemos.byDate[dateStr]) freeMemos.byDate[dateStr] = { adminText: '', insightText: '' };
+            return freeMemos.byDate[dateStr];
+        }
+
+        function renderSelectedDateMemos() {
+            const [y, m, d] = selectedDateStr.split('-').map(Number);
+            document.getElementById('selected-date-memo-title').textContent = `📝 ${m}月${d}日のメモ`;
+
+            const entry = ensureDayMemoObj(selectedDateStr);
+            const adminTa = document.getElementById('day-memo-admin-textarea');
+            const insightTa = document.getElementById('day-memo-insight-textarea');
+            if (adminTa && adminTa.value !== (entry.adminText || '')) {
+                adminTa.value = entry.adminText || '';
+            }
+            if (insightTa && insightTa.value !== (entry.insightText || '')) {
+                insightTa.value = entry.insightText || '';
+            }
+            const adminCnt = countNonEmptyLines(entry.adminText);
+            const insightCnt = countNonEmptyLines(entry.insightText);
+            document.getElementById('day-memo-admin-count').textContent = `${adminCnt}件`;
+            document.getElementById('day-memo-insight-count').textContent = `${insightCnt}件`;
+            document.getElementById('selected-date-memo-total-badge').textContent = `計 ${adminCnt + insightCnt}件`;
+        }
+
         function renderAll() {
             renderSelectedDateTimetable();
             renderCalendar();
             renderSelectedDateItems();
+            renderSelectedDateMemos();
             renderTaskList();
             if (currentView === 'board') renderBoardView();
             if (currentView === 'lessons') renderLessonsView();
@@ -2588,12 +2667,33 @@
         document.getElementById('close-handover-modal-btn').addEventListener('click', () => document.getElementById('handover-modal').classList.add('hidden'));
         document.getElementById('gen-handover-tasks-btn').addEventListener('click', () => generateHandoverText('tasks'));
         document.getElementById('gen-handover-lessons-btn').addEventListener('click', () => generateHandoverText('lessons'));
+        document.getElementById('gen-handover-memos-btn').addEventListener('click', () => generateHandoverText('memos'));
         document.getElementById('gen-handover-all-btn').addEventListener('click', () => generateHandoverText('all'));
         document.getElementById('copy-handover-btn').addEventListener('click', () => {
             const ta = document.getElementById('handover-output-textarea');
             ta.select();
             document.execCommand('copy');
-            showToast('引継ぎ資料をコピーしました！');
+            showToast('引継ぎ資料をクリップボードにコピーしました！');
+        });
+
+        // 選択日のメモ帳操作（1行1件カウント＆自動保存）
+        document.getElementById('day-memo-admin-textarea').addEventListener('input', (e) => {
+            const entry = ensureDayMemoObj(selectedDateStr);
+            entry.adminText = e.target.value;
+            const adminCnt = countNonEmptyLines(entry.adminText);
+            const insightCnt = countNonEmptyLines(entry.insightText);
+            document.getElementById('day-memo-admin-count').textContent = `${adminCnt}件`;
+            document.getElementById('selected-date-memo-total-badge').textContent = `計 ${adminCnt + insightCnt}件`;
+            saveAllState();
+        });
+        document.getElementById('day-memo-insight-textarea').addEventListener('input', (e) => {
+            const entry = ensureDayMemoObj(selectedDateStr);
+            entry.insightText = e.target.value;
+            const adminCnt = countNonEmptyLines(entry.adminText);
+            const insightCnt = countNonEmptyLines(entry.insightText);
+            document.getElementById('day-memo-insight-count').textContent = `${insightCnt}件`;
+            document.getElementById('selected-date-memo-total-badge').textContent = `計 ${adminCnt + insightCnt}件`;
+            saveAllState();
         });
 
         // 同期・保存モーダル操作
