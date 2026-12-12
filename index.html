@@ -289,10 +289,58 @@
                         <span>〜</span>
                         <input type="date" id="lesson-end-date" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50">
                     </div>
+                    <button type="button" id="open-ceremony-holiday-btn" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold">
+                        🏫 始業式・終業式・長期休業
+                    </button>
                     <button type="button" id="open-add-custom-lesson-btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs">
                         ＋ 項目を追加（冬期休暇など）
                     </button>
                 </div>
+            </div>
+
+            <!-- 始業式・終業式・長期休業（夏休み・冬休み・春休み）登録パネル -->
+            <div id="ceremony-holiday-panel" class="hidden bg-white rounded-2xl border border-amber-200 shadow-xs p-3.5 space-y-3">
+                <div class="flex items-center justify-between border-b border-amber-100 pb-2">
+                    <span class="text-xs font-extrabold text-amber-900">🏫 始業式・終業式・長期休業の登録（登録した日は自動で授業カウントから除外されます）</span>
+                    <button type="button" id="close-ceremony-holiday-btn" class="text-xs font-bold text-slate-400 hover:text-slate-700">✕ 閉じる</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <!-- 始業式・終業式（1日単位） -->
+                    <div class="p-2.5 rounded-xl bg-amber-50/50 border border-amber-200/80 space-y-2">
+                        <div class="font-extrabold text-amber-900">① 始業式・終業式・式典日（終日授業カット）</div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <select id="ceremony-preset-select" class="px-2 py-1.5 rounded-lg border border-amber-300 bg-white font-bold">
+                                <option value="1学期 始業式">1学期 始業式</option>
+                                <option value="1学期 終業式">1学期 終業式</option>
+                                <option value="2学期 始業式">2学期 始業式</option>
+                                <option value="2学期 終業式">2学期 終業式</option>
+                                <option value="3学期 始業式">3学期 始業式</option>
+                                <option value="3学期 終業式・修了式">3学期 終業式・修了式</option>
+                                <option value="入学式">入学式</option>
+                                <option value="卒業式">卒業式</option>
+                            </select>
+                            <input type="date" id="ceremony-date-input" class="px-2 py-1.5 rounded-lg border border-amber-300 bg-white font-bold">
+                            <button type="button" id="exec-add-ceremony-btn" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-extrabold">登録</button>
+                        </div>
+                    </div>
+                    <!-- 長期休業（期間指定） -->
+                    <div class="p-2.5 rounded-xl bg-sky-50/50 border border-sky-200/80 space-y-2">
+                        <div class="font-extrabold text-sky-900">② 長期休業期間（期間中の授業を自動除外）</div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <select id="holiday-period-preset-select" class="px-2 py-1.5 rounded-lg border border-sky-300 bg-white font-bold">
+                                <option value="夏季休業（夏休み）">夏季休業（夏休み）</option>
+                                <option value="冬季休業（冬休み）">冬季休業（冬休み）</option>
+                                <option value="学年末・春季休業（春休み）">学年末・春季休業（春休み）</option>
+                                <option value="秋休み">秋休み</option>
+                            </select>
+                            <input type="date" id="holiday-period-start-input" class="px-2 py-1.5 rounded-lg border border-sky-300 bg-white font-bold">
+                            <span>〜</span>
+                            <input type="date" id="holiday-period-end-input" class="px-2 py-1.5 rounded-lg border border-sky-300 bg-white font-bold">
+                            <button type="button" id="exec-add-holiday-period-btn" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-extrabold">期間登録</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="registered-school-breaks-list" class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]"></div>
             </div>
 
             <!-- 独自項目（冬期休暇・考査等）追加インラインバー -->
@@ -727,6 +775,7 @@
             lessonColors: 'school_planner_lesson_colors_v1',
             lessonPlans: 'school_planner_lesson_plans_v1',
             customLessonCards: 'school_planner_custom_lesson_cards_v1',
+            schoolBreaks: 'school_planner_school_breaks_v1',
             subjectOrder: 'school_planner_subject_order_v1',
             clubEvents: 'school_planner_club_events_v1',
             syncConfig: 'school_planner_sync_config_v1'
@@ -772,6 +821,7 @@
         let lessonColors = {};
         let lessonPlans = {};
         let customLessonCards = [];
+        let schoolBreaks = [];
         let subjectOrder = [];
         let clubEvents = [];
         let syncConfig = { roomId: '', firebaseConfigStr: '' };
@@ -928,6 +978,9 @@
                 const rawCustomCards = localStorage.getItem(STORAGE_KEYS.customLessonCards);
                 if (rawCustomCards) customLessonCards = JSON.parse(rawCustomCards);
 
+                const rawBreaks = localStorage.getItem(STORAGE_KEYS.schoolBreaks);
+                if (rawBreaks) schoolBreaks = JSON.parse(rawBreaks);
+
                 const rawSubOrder = localStorage.getItem(STORAGE_KEYS.subjectOrder);
                 if (rawSubOrder) subjectOrder = JSON.parse(rawSubOrder);
 
@@ -959,6 +1012,7 @@
                 localStorage.setItem(STORAGE_KEYS.lessonColors, JSON.stringify(lessonColors));
                 localStorage.setItem(STORAGE_KEYS.lessonPlans, JSON.stringify(lessonPlans));
                 localStorage.setItem(STORAGE_KEYS.customLessonCards, JSON.stringify(customLessonCards));
+                localStorage.setItem(STORAGE_KEYS.schoolBreaks, JSON.stringify(schoolBreaks));
                 localStorage.setItem(STORAGE_KEYS.subjectOrder, JSON.stringify(subjectOrder));
                 localStorage.setItem(STORAGE_KEYS.clubEvents, JSON.stringify(clubEvents));
                 localStorage.setItem(STORAGE_KEYS.syncConfig, JSON.stringify(syncConfig));
@@ -987,7 +1041,7 @@
             return JSON.stringify({
                 items, projects, timetable, timetableOverrides,
                 dayScheduleModes, customPeriodTimes, periodTimes,
-                lessonNotes, lessonColors, lessonPlans, customLessonCards, subjectOrder, clubEvents
+                lessonNotes, lessonColors, lessonPlans, customLessonCards, schoolBreaks, subjectOrder, clubEvents
             });
         }
 
@@ -1006,6 +1060,7 @@
                 if (d.lessonColors) lessonColors = d.lessonColors;
                 if (d.lessonPlans) lessonPlans = d.lessonPlans;
                 if (Array.isArray(d.customLessonCards)) customLessonCards = d.customLessonCards;
+                if (Array.isArray(d.schoolBreaks)) schoolBreaks = d.schoolBreaks;
                 if (Array.isArray(d.subjectOrder)) subjectOrder = d.subjectOrder;
                 if (Array.isArray(d.clubEvents)) clubEvents = d.clubEvents;
                 saveAllState(false);
@@ -1677,7 +1732,8 @@
                 const dStr = formatDateStr(cur);
                 const dow = cur.getDay();
                 const holiday = getJapaneseHolidayName(dStr);
-                if (dow >= 1 && dow <= 5 && !holiday) {
+                const isSchoolBreak = schoolBreaks.some(b => dStr >= b.startDate && dStr <= (b.endDate || b.startDate));
+                if (dow >= 1 && dow <= 5 && !holiday && !isSchoolBreak) {
                     for (let period = 1; period <= 7; period++) {
                         const ov = timetableOverrides[`${dStr}_${period}`];
                         let subj = '';
@@ -2401,6 +2457,83 @@
         });
         document.getElementById('lesson-start-date').addEventListener('change', renderLessonsView);
         document.getElementById('lesson-end-date').addEventListener('change', renderLessonsView);
+
+        // 始業式・終業式・長期休業パネル操作
+        function renderRegisteredSchoolBreaks() {
+            const listEl = document.getElementById('registered-school-breaks-list');
+            if (!listEl) return;
+            if (schoolBreaks.length === 0) {
+                listEl.innerHTML = `<span class="text-slate-400">※登録済みの始業式・終業式・長期休業はまだありません</span>`;
+                return;
+            }
+            listEl.innerHTML = schoolBreaks.map(b => {
+                const rangeLabel = (!b.endDate || b.startDate === b.endDate) ? b.startDate : `${b.startDate}〜${b.endDate}`;
+                return `
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold">
+                        <span>${b.title} (${rangeLabel})</span>
+                        <button type="button" data-id="${b.id}" class="del-school-break-btn text-rose-600 hover:text-rose-800 font-black">✕</button>
+                    </span>
+                `;
+            }).join('');
+            listEl.querySelectorAll('.del-school-break-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = schoolBreaks.find(x => x.id === btn.dataset.id);
+                    if (target && (!target.endDate || target.startDate === target.endDate)) {
+                        for (let p = 1; p <= 7; p++) {
+                            const ov = timetableOverrides[`${target.startDate}_${p}`];
+                            if (ov && ov.subject === target.title && ov.isCut) {
+                                delete timetableOverrides[`${target.startDate}_${p}`];
+                            }
+                        }
+                    }
+                    schoolBreaks = schoolBreaks.filter(x => x.id !== btn.dataset.id);
+                    saveAllState();
+                    renderRegisteredSchoolBreaks();
+                    renderSelectedDateTimetable();
+                    renderLessonsView();
+                    showToast('解除しました');
+                });
+            });
+        }
+
+        document.getElementById('open-ceremony-holiday-btn').addEventListener('click', () => {
+            const panel = document.getElementById('ceremony-holiday-panel');
+            panel.classList.toggle('hidden');
+            if (!panel.classList.contains('hidden')) {
+                document.getElementById('ceremony-date-input').value = selectedDateStr;
+                document.getElementById('holiday-period-start-input').value = selectedDateStr;
+                document.getElementById('holiday-period-end-input').value = selectedDateStr;
+                renderRegisteredSchoolBreaks();
+            }
+        });
+        document.getElementById('close-ceremony-holiday-btn').addEventListener('click', () => {
+            document.getElementById('ceremony-holiday-panel').classList.add('hidden');
+        });
+        document.getElementById('exec-add-ceremony-btn').addEventListener('click', () => {
+            const title = document.getElementById('ceremony-preset-select').value;
+            const dStr = document.getElementById('ceremony-date-input').value;
+            if (!title || !dStr) return;
+            schoolBreaks.push({ id: `sb_${Date.now()}`, title, startDate: dStr, endDate: dStr });
+            for (let p = 1; p <= 7; p++) {
+                timetableOverrides[`${dStr}_${p}`] = { subject: title, sourceSlot: '', notMine: true, isCut: true };
+            }
+            saveAllState();
+            renderRegisteredSchoolBreaks();
+            renderSelectedDateTimetable();
+            renderLessonsView();
+            showToast(`${dStr} に「${title}」を登録しました（授業カウント除外）`);
+        });
+        document.getElementById('exec-add-holiday-period-btn').addEventListener('click', () => {
+            const title = document.getElementById('holiday-period-preset-select').value;
+            const sStr = document.getElementById('holiday-period-start-input').value;
+            const eStr = document.getElementById('holiday-period-end-input').value || sStr;
+            if (!title || !sStr) return;
+            schoolBreaks.push({ id: `sb_${Date.now()}`, title, startDate: sStr, endDate: eStr });
+            saveAllState();
+            renderRegisteredSchoolBreaks();
+            renderLessonsView();
+            showToast(`「${title}（${sStr}〜${eStr}）」を登録しました`);
+        });
 
         // 授業・進度の独自項目（冬期休暇等）追加パネル操作
         document.getElementById('open-add-custom-lesson-btn').addEventListener('click', () => {
