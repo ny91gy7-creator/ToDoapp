@@ -289,7 +289,21 @@
                         <span>〜</span>
                         <input type="date" id="lesson-end-date" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50">
                     </div>
+                    <button type="button" id="open-add-custom-lesson-btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs">
+                        ＋ 項目を追加（冬期休暇など）
+                    </button>
                 </div>
+            </div>
+
+            <!-- 独自項目（冬期休暇・考査等）追加インラインバー -->
+            <div id="custom-lesson-add-panel" class="hidden bg-white rounded-2xl border border-indigo-200 shadow-xs p-3.5 flex flex-wrap items-center gap-2">
+                <span class="text-xs font-extrabold text-indigo-800">📌 授業・進度に追加する項目:</span>
+                <input type="text" id="custom-lesson-title-input" placeholder="例：冬期休暇 / 学年末考査 / 補習" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">
+                <input type="date" id="custom-lesson-date-input" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">
+                <span class="text-xs font-bold text-slate-500">〜</span>
+                <input type="date" id="custom-lesson-end-date-input" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold" title="期間指定（任意）">
+                <button type="button" id="exec-add-custom-lesson-btn" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">追加する</button>
+                <button type="button" id="cancel-add-custom-lesson-btn" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">閉じる</button>
             </div>
 
             <div id="lessons-subjects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start"></div>
@@ -712,6 +726,7 @@
             lessonNotes: 'school_planner_lesson_notes_v1',
             lessonColors: 'school_planner_lesson_colors_v1',
             lessonPlans: 'school_planner_lesson_plans_v1',
+            customLessonCards: 'school_planner_custom_lesson_cards_v1',
             subjectOrder: 'school_planner_subject_order_v1',
             clubEvents: 'school_planner_club_events_v1',
             syncConfig: 'school_planner_sync_config_v1'
@@ -756,6 +771,7 @@
         let lessonNotes = {};
         let lessonColors = {};
         let lessonPlans = {};
+        let customLessonCards = [];
         let subjectOrder = [];
         let clubEvents = [];
         let syncConfig = { roomId: '', firebaseConfigStr: '' };
@@ -909,6 +925,9 @@
                 const rawPlans = localStorage.getItem(STORAGE_KEYS.lessonPlans);
                 if (rawPlans) lessonPlans = JSON.parse(rawPlans);
 
+                const rawCustomCards = localStorage.getItem(STORAGE_KEYS.customLessonCards);
+                if (rawCustomCards) customLessonCards = JSON.parse(rawCustomCards);
+
                 const rawSubOrder = localStorage.getItem(STORAGE_KEYS.subjectOrder);
                 if (rawSubOrder) subjectOrder = JSON.parse(rawSubOrder);
 
@@ -939,6 +958,7 @@
                 localStorage.setItem(STORAGE_KEYS.lessonNotes, JSON.stringify(lessonNotes));
                 localStorage.setItem(STORAGE_KEYS.lessonColors, JSON.stringify(lessonColors));
                 localStorage.setItem(STORAGE_KEYS.lessonPlans, JSON.stringify(lessonPlans));
+                localStorage.setItem(STORAGE_KEYS.customLessonCards, JSON.stringify(customLessonCards));
                 localStorage.setItem(STORAGE_KEYS.subjectOrder, JSON.stringify(subjectOrder));
                 localStorage.setItem(STORAGE_KEYS.clubEvents, JSON.stringify(clubEvents));
                 localStorage.setItem(STORAGE_KEYS.syncConfig, JSON.stringify(syncConfig));
@@ -967,7 +987,7 @@
             return JSON.stringify({
                 items, projects, timetable, timetableOverrides,
                 dayScheduleModes, customPeriodTimes, periodTimes,
-                lessonNotes, lessonColors, lessonPlans, subjectOrder, clubEvents
+                lessonNotes, lessonColors, lessonPlans, customLessonCards, subjectOrder, clubEvents
             });
         }
 
@@ -985,6 +1005,7 @@
                 if (d.lessonNotes) lessonNotes = d.lessonNotes;
                 if (d.lessonColors) lessonColors = d.lessonColors;
                 if (d.lessonPlans) lessonPlans = d.lessonPlans;
+                if (Array.isArray(d.customLessonCards)) customLessonCards = d.customLessonCards;
                 if (Array.isArray(d.subjectOrder)) subjectOrder = d.subjectOrder;
                 if (Array.isArray(d.clubEvents)) clubEvents = d.clubEvents;
                 saveAllState(false);
@@ -1630,9 +1651,7 @@
         function getActiveSubjectsList() {
             const foundSet = new Set();
             Object.values(timetable).forEach(s => { if (s && s.trim()) foundSet.add(s.trim()); });
-            Object.values(timetableOverrides).forEach(ov => {
-                if (ov && !ov.notMine && ov.subject && ov.subject.trim()) foundSet.add(ov.subject.trim());
-            });
+            customLessonCards.forEach(c => { if (c && c.title && c.title.trim()) foundSet.add(c.title.trim()); });
             const allSubs = Array.from(foundSet);
             const ordered = [];
             subjectOrder.forEach(s => {
@@ -1647,6 +1666,7 @@
 
         function computeLessonOccurrences(startStr, endStr) {
             const map = {};
+            const baseSubjects = new Set(Object.values(timetable).map(s => (s || '').trim()).filter(Boolean));
             const [sy, sm, sd] = startStr.split('-').map(Number);
             const [ey, em, ed] = endStr.split('-').map(Number);
             const cur = new Date(sy, sm - 1, sd);
@@ -1662,7 +1682,8 @@
                         const ov = timetableOverrides[`${dStr}_${period}`];
                         let subj = '';
                         if (ov) {
-                            subj = ov.notMine ? '' : (ov.subject || '').trim();
+                            const cand = ov.notMine ? '' : (ov.subject || '').trim();
+                            subj = baseSubjects.has(cand) ? cand : '';
                         } else {
                             subj = (timetable[`${dow}_${period}`] || '').trim();
                         }
@@ -1678,6 +1699,30 @@
                 }
                 cur.setDate(cur.getDate() + 1);
             }
+
+            // 手動追加された独自項目（冬期休暇など）の日程を展開
+            customLessonCards.forEach(c => {
+                const title = (c.title || '').trim();
+                if (!title || !c.startDate) return;
+                const cEnd = c.endDate && c.endDate >= c.startDate ? c.endDate : c.startDate;
+                const [csy, csm, csd] = c.startDate.split('-').map(Number);
+                const [cey, cem, ced] = cEnd.split('-').map(Number);
+                const cc = new Date(csy, csm - 1, csd);
+                const ce = new Date(cey, cem - 1, ced);
+                while (cc <= ce) {
+                    const ds = formatDateStr(cc);
+                    if (ds >= startStr && ds <= endStr) {
+                        if (!map[title]) map[title] = [];
+                        map[title].push({
+                            dateStr: ds,
+                            label: `${cc.getMonth() + 1}/${cc.getDate()}(${dowNames[cc.getDay()]}) 終日`,
+                            period: 0
+                        });
+                    }
+                    cc.setDate(cc.getDate() + 1);
+                }
+            });
+
             return map;
         }
 
@@ -1691,7 +1736,7 @@
 
             if (subjects.length === 0) {
                 grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
-                    まだ時間割に科目が登録されていません。右上の「🕒 時間割・時程」から担当授業を登録してください。
+                    まだ時間割に科目が登録されていません。右上の「🕒 時間割・時程」から担当授業を登録するか、「＋ 項目を追加」から登録してください。
                 </div>`;
                 return;
             }
@@ -1699,8 +1744,9 @@
             grid.innerHTML = '';
             subjects.forEach((subj, idx) => {
                 const list = occurrencesMap[subj] || [];
+                const isCustomCard = customLessonCards.some(c => (c.title || '').trim() === subj);
                 const card = document.createElement('div');
-                card.className = 'bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 flex flex-col gap-2.5';
+                card.className = `bg-white rounded-2xl border ${isCustomCard ? 'border-indigo-200 bg-indigo-50/15' : 'border-slate-200'} shadow-xs p-3.5 flex flex-col gap-2.5`;
 
                 let rowsHtml = '';
                 list.forEach((occ, i) => {
@@ -1714,8 +1760,8 @@
                     rowsHtml += `
                         <div data-date="${occ.dateStr}" class="lesson-occ-row p-2 rounded-xl border ${rowBg} ${isNextOrFuture ? 'is-upcoming-occ' : ''} space-y-1">
                             <div class="flex items-center justify-between gap-1 text-[11px]">
-                                <span class="font-extrabold text-slate-700">第${i + 1}回 <span class="text-indigo-700">${occ.label}</span></span>
-                                <button type="button" data-key="${key}" class="lesson-color-cycle-btn w-4 h-4 rounded-full border border-slate-300 ${dotBg} shrink-0" title="色を変更（テスト・検定・発表など）"></button>
+                                <span class="font-extrabold text-slate-700">${isCustomCard ? `${i + 1}日目` : `第${i + 1}回`} <span class="text-indigo-700">${occ.label}</span></span>
+                                <button type="button" data-key="${key}" class="lesson-color-cycle-btn w-4 h-4 rounded-full border border-slate-300 ${dotBg} shrink-0" title="色を変更"></button>
                             </div>
                             <input type="text" data-key="${key}" value="${noteVal.replace(/"/g, '&quot;')}" placeholder="単元・進度・連絡メモ..." class="lesson-note-input w-full px-2 py-1 rounded-lg border border-slate-200/80 bg-white/90 text-xs">
                         </div>
@@ -1729,11 +1775,14 @@
                             <button type="button" data-idx="${idx}" class="move-subj-right-btn px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-600">▶</button>
                             <h3 class="text-sm font-black text-slate-900 truncate">${subj}</h3>
                         </div>
-                        <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold shrink-0">計 ${list.length}回</span>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">${isCustomCard ? `${list.length}日間` : `計 ${list.length}回`}</span>
+                            ${isCustomCard ? `<button type="button" data-subj="${subj.replace(/"/g, '&quot;')}" class="del-custom-lesson-btn px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-extrabold" title="この独自カードを削除">✕</button>` : ''}
+                        </div>
                     </div>
                     <input type="text" data-subj="${subj}" value="${(lessonPlans[subj] || '').replace(/"/g, '&quot;')}" placeholder="年間・単元全体メモ（使用教材・評価規準など）" class="lesson-plan-input w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium">
                     <div class="lesson-scroll-box max-h-[270px] overflow-y-auto space-y-1.5 pr-0.5">
-                        ${rowsHtml || '<p class="text-xs text-slate-400 py-4 text-center">指定期間内の授業はありません</p>'}
+                        ${rowsHtml || '<p class="text-xs text-slate-400 py-4 text-center">指定期間内の該当日はありません</p>'}
                     </div>
                 `;
                 grid.appendChild(card);
@@ -1746,14 +1795,13 @@
                 }
             });
 
-            grid.querySelectorAll('.move-subj-left-btn').forEach(btn => {
+            grid.querySelectorAll('.del-custom-lesson-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    const i = Number(btn.dataset.idx);
-                    if (i > 0) {
-                        [subjectOrder[i - 1], subjectOrder[i]] = [subjectOrder[i], subjectOrder[i - 1]];
-                        saveAllState();
-                        renderLessonsView();
-                    }
+                    const targetTitle = btn.dataset.subj;
+                    customLessonCards = customLessonCards.filter(c => (c.title || '').trim() !== targetTitle);
+                    saveAllState();
+                    renderLessonsView();
+                    showToast(`「${targetTitle}」を削除しました`);
                 });
             });
 
@@ -2353,6 +2401,36 @@
         });
         document.getElementById('lesson-start-date').addEventListener('change', renderLessonsView);
         document.getElementById('lesson-end-date').addEventListener('change', renderLessonsView);
+
+        // 授業・進度の独自項目（冬期休暇等）追加パネル操作
+        document.getElementById('open-add-custom-lesson-btn').addEventListener('click', () => {
+            const panel = document.getElementById('custom-lesson-add-panel');
+            panel.classList.toggle('hidden');
+            if (!panel.classList.contains('hidden')) {
+                document.getElementById('custom-lesson-date-input').value = selectedDateStr;
+                document.getElementById('custom-lesson-end-date-input').value = selectedDateStr;
+            }
+        });
+        document.getElementById('cancel-add-custom-lesson-btn').addEventListener('click', () => {
+            document.getElementById('custom-lesson-add-panel').classList.add('hidden');
+        });
+        document.getElementById('exec-add-custom-lesson-btn').addEventListener('click', () => {
+            const title = document.getElementById('custom-lesson-title-input').value.trim();
+            const startDate = document.getElementById('custom-lesson-date-input').value;
+            const endDate = document.getElementById('custom-lesson-end-date-input').value || startDate;
+            if (!title || !startDate) return;
+            customLessonCards.push({
+                id: `cl_${Date.now()}`,
+                title,
+                startDate,
+                endDate
+            });
+            document.getElementById('custom-lesson-title-input').value = '';
+            document.getElementById('custom-lesson-add-panel').classList.add('hidden');
+            saveAllState();
+            renderLessonsView();
+            showToast(`「${title}」を授業・進度に追加しました`);
+        });
 
         // 時間割モーダル操作
         document.getElementById('open-timetable-modal-btn').addEventListener('click', openTimetableModal);
