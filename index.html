@@ -443,9 +443,13 @@
                         <input type="date" id="item-date-input" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">時間・場所（任意）</label>
-                        <input type="text" id="item-time-input" placeholder="例：15:40〜 会議室" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">時間（任意）</label>
+                        <input type="text" id="item-time-input" placeholder="例：15:40〜16:30" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
                     </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">場所（任意）</label>
+                    <input type="text" id="item-place-input" placeholder="例：会議室 / 体育館 / 職員室" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">詳細メモ（任意）</label>
@@ -855,73 +859,126 @@
             };
             if (fixed[`${m}-${d}`]) return fixed[`${m}-${d}`];
 
-            // 春分・秋分
-            const vernal = Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
-            if (m === 3 && d === vernal) return '春分の日';
-            const autumnal = Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
-            if (m === 9 && d === autumnal) return '秋分の日';
+            const nthMonday = (year, month, nth) => {
+                const firstDow = new Date(year, month - 1, 1).getDay();
+                const offset = (1 - firstDow + 7) % 7;
+                return 1 + offset + (nth - 1) * 7;
+            };
+            if (m === 1 && d === nthMonday(y, 1, 2)) return '成人の日';
+            if (m === 7 && d === nthMonday(y, 7, 3)) return '海の日';
+            if (m === 9 && d === nthMonday(y, 9, 3)) return '敬老の日';
+            if (m === 10 && d === nthMonday(y, 10, 2)) return 'スポーツの日';
 
-            // ハッピーマンデー
+            const springEquinox = Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+            const autumnEquinox = Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+            if (m === 3 && d === springEquinox) return '春分の日';
+            if (m === 9 && d === autumnEquinox) return '秋分の日';
+
             const dt = new Date(y, m - 1, d);
-            const dow = dt.getDay();
-            const nthMonday = Math.floor((d - 1) / 7) + 1;
-            if (dow === 1) {
-                if (m === 1 && nthMonday === 2) return '成人の日';
-                if (m === 7 && nthMonday === 3) return '海の日';
-                if (m === 9 && nthMonday === 3) return '敬老の日';
-                if (m === 10 && nthMonday === 2) return 'スポーツの日';
-            }
-
-            // 振替休日（前日が日曜かつ祝日）
-            if (dow === 1) {
+            if (dt.getDay() === 1) {
                 const prev = new Date(y, m - 1, d - 1);
                 const prevStr = formatDateStr(prev);
-                if (prev.getDay() === 0 && getJapaneseHolidayName(prevStr)) {
-                    return '振替休日';
-                }
+                if (getJapaneseHolidayName(prevStr)) return '振替休日';
             }
-            return null;
+            return '';
         }
 
         // =========================================================
-        // 3. データ読み書き＆旧キー自動救出
+        // 3. データ読込・保存・旧データ救出
         // =========================================================
         function rescueLegacyStorage(silent = true) {
-            let rescuedCount = 0;
             try {
-                for (let i = 0; i < localStorage.length; i++) {
-                    const k = localStorage.key(i);
-                    if (!k) continue;
-                    const raw = localStorage.getItem(k);
-                    if (!raw) continue;
-                    if (items.length === 0 && (k.includes('items') || k.includes('tasks'))) {
-                        const parsed = JSON.parse(raw);
-                        if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].title) {
-                            items = parsed;
-                            rescuedCount++;
-                        }
-                    }
-                    if (projects.length === DEFAULT_PROJECTS.length && k.includes('projects')) {
-                        const parsed = JSON.parse(raw);
-                        if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].name) {
-                            projects = parsed;
-                            rescuedCount++;
-                        }
-                    }
-                    if (Object.keys(timetable).length === 0 && k.includes('timetable') && !k.includes('override')) {
-                        const parsed = JSON.parse(raw);
-                        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length > 0) {
-                            timetable = parsed;
-                            rescuedCount++;
+                if (items.length === 0) {
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const k = localStorage.key(i);
+                        if (k && k.includes('item') && k !== STORAGE_KEYS.items) {
+                            const parsed = JSON.parse(localStorage.getItem(k) || 'null');
+                            if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].title) {
+                                items = parsed;
+                                if (!silent) showToast(`旧データ(${k})から${items.length}件を復元しました`);
+                                break;
+                            }
                         }
                     }
                 }
-            } catch (e) {}
-            if (rescuedCount > 0) {
-                saveAllState(false);
-                if (!silent) showToast(`旧データから ${rescuedCount} 項目を自動復元しました！`);
-            } else if (!silent) {
-                showToast('ブラウザ内の最新データを読み込み済です');
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function parseItemSortMinutes(timeStr) {
+            if (!timeStr) return 99999;
+            const normalized = String(timeStr).replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0)).replace(/：/g, ':');
+            const m = normalized.match(/(\d{1,2})\s*:\s*(\d{2})/);
+            if (m) return Number(m[1]) * 60 + Number(m[2]);
+            const hOnly = normalized.match(/(\d{1,2})\s*時/);
+            if (hOnly) return Number(hOnly[1]) * 60;
+            return 99998;
+        }
+
+        function createSelectedDateItemRow(it) {
+            const proj = getProjectById(it.projectId);
+            const badgeCls = COLOR_BADGE_MAP[proj.color] || COLOR_BADGE_MAP.indigo;
+            const row = document.createElement('div');
+            row.className = `p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 flex items-start gap-2 ${it.isMuted ? 'opacity-55' : ''}`;
+            row.innerHTML = `
+                <input type="checkbox" ${it.done ? 'checked' : ''} class="toggle-item-done mt-0.5 rounded text-indigo-600 cursor-pointer">
+                <div class="flex-1 min-w-0 cursor-pointer edit-item-trigger">
+                    <div class="flex flex-wrap items-center gap-1 mb-0.5">
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border ${badgeCls}">${proj.name}</span>
+                        ${it.isStudentShared ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-600 text-white">生徒共有</span>' : ''}
+                        ${it.isMuted ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-600">参考・薄表示</span>' : ''}
+                        ${it.showInClub ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">部活表示</span>' : ''}
+                        ${it.time ? `<span class="text-[10px] font-bold text-slate-600">🕒 ${it.time}</span>` : ''}
+                        ${it.place ? `<span class="text-[10px] font-bold text-slate-500">📍 ${it.place}</span>` : ''}
+                    </div>
+                    <div class="text-xs font-extrabold text-slate-800 ${it.done ? 'line-through text-slate-400' : ''}">${it.title}</div>
+                    ${it.memo ? `<p class="text-[11px] text-slate-500 mt-0.5 whitespace-pre-wrap">${it.memo}</p>` : ''}
+                </div>
+            `;
+            row.querySelector('.toggle-item-done').addEventListener('change', (e) => {
+                it.done = e.target.checked;
+                saveAllState();
+                renderAll();
+            });
+            row.querySelector('.edit-item-trigger').addEventListener('click', () => openItemModal(it));
+            return row;
+        }
+
+        function renderSelectedDateItems() {
+            const [y, m, d] = selectedDateStr.split('-').map(Number);
+            document.getElementById('selected-date-items-title').textContent = `${m}月${d}日の予定・仕事`;
+
+            const container = document.getElementById('selected-date-items-list');
+            const dayItems = items.filter(it => it.date === selectedDateStr);
+            if (dayItems.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">この日の予定・仕事はありません</p>`;
+                return;
+            }
+
+            const dayEvents = dayItems
+                .filter(it => it.type === 'event')
+                .sort((a, b) => parseItemSortMinutes(a.time) - parseItemSortMinutes(b.time));
+            const dayTasks = dayItems
+                .filter(it => it.type !== 'event')
+                .sort((a, b) => parseItemSortMinutes(a.time) - parseItemSortMinutes(b.time));
+
+            container.innerHTML = '';
+
+            if (dayEvents.length > 0) {
+                const evHeader = document.createElement('div');
+                evHeader.className = 'text-[11px] font-extrabold text-indigo-700 pt-0.5';
+                evHeader.textContent = `📅 予定（${dayEvents.length}件・時間順）`;
+                container.appendChild(evHeader);
+                dayEvents.forEach(it => container.appendChild(createSelectedDateItemRow(it)));
+            }
+
+            if (dayTasks.length > 0) {
+                const taskHeader = document.createElement('div');
+                taskHeader.className = `text-[11px] font-extrabold text-emerald-700 ${dayEvents.length > 0 ? 'pt-2 border-t border-slate-100' : 'pt-0.5'}`;
+                taskHeader.textContent = `✅ 仕事（${dayTasks.length}件）`;
+                container.appendChild(taskHeader);
+                dayTasks.forEach(it => container.appendChild(createSelectedDateItemRow(it)));
             }
         }
 
@@ -1456,47 +1513,6 @@
 
                 grid.appendChild(cell);
             }
-        }
-
-        function renderSelectedDateItems() {
-            const [y, m, d] = selectedDateStr.split('-').map(Number);
-            document.getElementById('selected-date-items-title').textContent = `${m}月${d}日の予定・仕事`;
-
-            const container = document.getElementById('selected-date-items-list');
-            const dayItems = items.filter(it => it.date === selectedDateStr);
-            if (dayItems.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">この日の予定・仕事はありません</p>`;
-                return;
-            }
-
-            container.innerHTML = '';
-            dayItems.forEach(it => {
-                const proj = getProjectById(it.projectId);
-                const badgeCls = COLOR_BADGE_MAP[proj.color] || COLOR_BADGE_MAP.indigo;
-                const row = document.createElement('div');
-                row.className = `p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 flex items-start gap-2 ${it.isMuted ? 'opacity-55' : ''}`;
-                row.innerHTML = `
-                    <input type="checkbox" ${it.done ? 'checked' : ''} class="toggle-item-done mt-0.5 rounded text-indigo-600 cursor-pointer">
-                    <div class="flex-1 min-w-0 cursor-pointer edit-item-trigger">
-                        <div class="flex flex-wrap items-center gap-1 mb-0.5">
-                            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border ${badgeCls}">${proj.name}</span>
-                            ${it.isStudentShared ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-600 text-white">生徒共有</span>' : ''}
-                            ${it.isMuted ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-600">参考・薄表示</span>' : ''}
-                            ${it.showInClub ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">部活表示</span>' : ''}
-                            ${it.time ? `<span class="text-[10px] font-bold text-slate-500">${it.time}</span>` : ''}
-                        </div>
-                        <div class="text-xs font-extrabold text-slate-800 ${it.done ? 'line-through text-slate-400' : ''}">${it.title}</div>
-                        ${it.memo ? `<p class="text-[11px] text-slate-500 mt-0.5 whitespace-pre-wrap">${it.memo}</p>` : ''}
-                    </div>
-                `;
-                row.querySelector('.toggle-item-done').addEventListener('change', (e) => {
-                    it.done = e.target.checked;
-                    saveAllState();
-                    renderAll();
-                });
-                row.querySelector('.edit-item-trigger').addEventListener('click', () => openItemModal(it));
-                container.appendChild(row);
-            });
         }
 
         function renderTaskList() {
@@ -2082,6 +2098,7 @@
                 document.getElementById('item-title-input').value = item.title || '';
                 document.getElementById('item-date-input').value = item.date || selectedDateStr;
                 document.getElementById('item-time-input').value = item.time || '';
+                document.getElementById('item-place-input').value = item.place || '';
                 document.getElementById('item-memo-input').value = item.memo || '';
                 document.getElementById('item-student-input').checked = !!item.isStudentShared;
                 document.getElementById('item-muted-input').checked = !!item.isMuted;
@@ -2097,6 +2114,7 @@
                 document.getElementById('item-title-input').value = '';
                 document.getElementById('item-date-input').value = selectedDateStr;
                 document.getElementById('item-time-input').value = '';
+                document.getElementById('item-place-input').value = '';
                 document.getElementById('item-memo-input').value = '';
                 document.getElementById('item-student-input').checked = false;
                 document.getElementById('item-muted-input').checked = false;
@@ -2485,6 +2503,7 @@
                 title: document.getElementById('item-title-input').value.trim(),
                 date: document.getElementById('item-date-input').value,
                 time: document.getElementById('item-time-input').value.trim(),
+                place: document.getElementById('item-place-input').value.trim(),
                 memo: document.getElementById('item-memo-input').value.trim(),
                 isStudentShared: document.getElementById('item-student-input').checked,
                 isMuted: document.getElementById('item-muted-input').checked,
@@ -2817,7 +2836,8 @@
                     projectId: clubProj?.id || 'proj_club',
                     title: payload.title,
                     date: payload.date,
-                    time: `${payload.time} ${payload.place}`.trim(),
+                    time: payload.time,
+                    place: payload.place,
                     memo: payload.memo,
                     isStudentShared: false,
                     done: false
