@@ -1176,7 +1176,7 @@
 
             const container = document.getElementById('selected-date-periods-list');
             container.innerHTML = '';
-            const isAutoBreak = isAutoSchoolBreakDate(selectedDateStr);
+            const isAutoBreak = isAutoSchoolBreakDate(selectedDateStr) || !!getJapaneseHolidayName(selectedDateStr);
 
             for (let period = 1; period <= 7; period++) {
                 const baseSubj = (!isAutoBreak && dow >= 1 && dow <= 5) ? (timetable[`${dow}_${period}`] || '') : '';
