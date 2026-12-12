@@ -1165,12 +1165,13 @@
                 const ptCustom = customPeriodTimes[`${selectedDateStr}_${period}`] || ptBase || { start: '', end: '' };
 
                 const card = document.createElement('div');
-                card.className = `p-2 rounded-xl border ${isModified ? 'bg-amber-50/70 border-amber-300' : 'bg-slate-50/70 border-slate-200'}`;
+                const isOrangeCard = isModified && !isPureCut;
+                card.className = `p-2 rounded-xl border ${isOrangeCard ? 'bg-amber-50/70 border-amber-300' : 'bg-slate-50/70 border-slate-200'}`;
 
                 let mainTextHtml = '';
                 if (isPureCut) {
                     mainTextHtml = displayVal
-                        ? `<span class="text-rose-700 font-extrabold">${displayVal}</span>`
+                        ? `<span class="text-slate-600 font-bold">${displayVal}</span>`
                         : ``;
                 } else if (displayVal) {
                     mainTextHtml = notMine
@@ -1184,8 +1185,8 @@
 
                 card.innerHTML = `
                     <div class="flex items-center gap-1.5 text-xs">
-                        <span class="w-6 h-6 rounded-lg ${isModified ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-700'} font-black flex items-center justify-center shrink-0">${period}</span>
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold shrink-0 ${isPureCut ? 'bg-rose-100 text-rose-800' : isModified ? 'bg-amber-200 text-amber-900' : 'bg-white border border-slate-200 text-slate-600'}">${slotBadgeText}</span>
+                        <span class="w-6 h-6 rounded-lg ${isOrangeCard ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-700'} font-black flex items-center justify-center shrink-0">${period}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold shrink-0 ${isPureCut ? 'bg-slate-200 text-slate-600' : isModified ? 'bg-amber-200 text-amber-900' : 'bg-white border border-slate-200 text-slate-600'}">${slotBadgeText}</span>
                         <div class="flex-1 min-w-0 font-extrabold truncate">
                             ${mainTextHtml}
                         </div>
