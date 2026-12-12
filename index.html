@@ -1092,7 +1092,9 @@
 
                 let mainTextHtml = '';
                 if (isPureCut) {
-                    mainTextHtml = `<span class="text-rose-600 font-extrabold">✂️ 授業カット</span>`;
+                    mainTextHtml = displayVal
+                        ? `<span class="text-rose-700 font-extrabold">✂️ ${displayVal}</span>`
+                        : `<span class="text-rose-600 font-extrabold">✂️ 授業カット</span>`;
                 } else if (displayVal) {
                     mainTextHtml = notMine
                         ? `<span class="text-slate-600 font-bold">${displayVal}</span>`
@@ -1143,7 +1145,7 @@
                             </select>
                             <input type="hidden" id="tt-ov-slot-${period}" value="${sourceSlot}">
                         </div>
-                        <input type="text" id="tt-ov-subj-${period}" value="${displayVal}" placeholder="変更後の科目・行事名" class="w-full px-2 py-1 rounded border border-slate-300 bg-white text-xs font-bold">
+                        <input type="text" id="tt-ov-subj-${period}" value="${displayVal}" placeholder="科目名 / カット時の行事・メモ" class="w-full px-2 py-1 rounded border border-slate-300 bg-white text-xs font-bold">
                         <div class="flex flex-wrap items-center justify-between gap-1">
                             <label class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600">
                                 <input type="checkbox" id="tt-ov-notmine-${period}" ${notMine ? 'checked' : ''}>
@@ -1187,8 +1189,9 @@
             container.querySelectorAll('.tt-ov-cut-one-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const p = btn.dataset.period;
+                    const memoOrEvent = document.getElementById(`tt-ov-subj-${p}`).value.trim();
                     timetableOverrides[`${selectedDateStr}_${p}`] = {
-                        subject: '',
+                        subject: memoOrEvent,
                         sourceSlot: '',
                         notMine: true,
                         isCut: true
@@ -1196,7 +1199,7 @@
                     saveAllState();
                     renderSelectedDateTimetable();
                     if (currentView === 'lessons') renderLessonsView();
-                    showToast(`${p}限を授業カットにしました`);
+                    showToast(memoOrEvent ? `${p}限を授業カット（${memoOrEvent}）にしました` : `${p}限を授業カットにしました`);
                 });
             });
 
@@ -1215,11 +1218,13 @@
                     const subj = document.getElementById(`tt-ov-subj-${p}`).value.trim();
                     const slot = document.getElementById(`tt-ov-slot-${p}`).value.trim();
                     const nm = document.getElementById(`tt-ov-notmine-${p}`).checked;
+                    const prevOv = timetableOverrides[`${selectedDateStr}_${p}`];
+                    const keepCut = !!(prevOv && prevOv.isCut && !slot && nm);
                     timetableOverrides[`${selectedDateStr}_${p}`] = {
                         subject: subj,
                         sourceSlot: slot,
                         notMine: nm,
-                        isCut: false
+                        isCut: keepCut
                     };
                     saveAllState();
                     renderSelectedDateTimetable();
