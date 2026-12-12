@@ -402,8 +402,23 @@
             </div>
 
             <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5">
-                <h3 class="text-sm font-extrabold text-slate-800 pb-2 border-b border-slate-100">🏆 今後の練習・試合・大会予定</h3>
-                <div id="club-upcoming-list" class="mt-2.5 space-y-2 max-h-[600px] overflow-y-auto"></div>
+                <div class="flex items-center justify-between gap-1.5 pb-2 border-b border-slate-100">
+                    <h3 id="club-side-panel-title" class="text-sm font-extrabold text-slate-800">🏆 今後の予定・試合</h3>
+                    <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-[11px] font-bold">
+                        <button type="button" data-club-tab="upcoming" class="club-side-tab-btn px-2 py-0.5 rounded bg-white text-indigo-700 shadow-2xs">今後の予定</button>
+                        <button type="button" data-club-tab="menus" class="club-side-tab-btn px-2 py-0.5 rounded text-slate-600">📋 メニュー一覧</button>
+                    </div>
+                </div>
+                <div id="club-upcoming-panel" class="mt-2.5">
+                    <div id="club-upcoming-list" class="space-y-2 max-h-[600px] overflow-y-auto"></div>
+                </div>
+                <div id="club-menus-panel" class="hidden mt-2.5 space-y-2">
+                    <div class="flex items-center gap-1.5">
+                        <input type="text" id="club-menu-search-input" placeholder="メニュー内容・日付で検索..." class="flex-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium">
+                        <button type="button" id="open-quick-menu-add-btn" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold whitespace-nowrap">＋ 記録</button>
+                    </div>
+                    <div id="club-menus-list" class="space-y-2 max-h-[550px] overflow-y-auto"></div>
+                </div>
             </div>
         </section>
 
@@ -667,6 +682,10 @@
                     </div>
                 </div>
                 <div>
+                    <label class="block text-xs font-bold text-emerald-700 mb-1">📋 練習メニュー・内容（記録用）</label>
+                    <textarea id="club-menu-input" rows="3" placeholder="例：&#10;・アップ / 体幹トレーニング (20分)&#10;・基礎パス・レシーブ練習 (40分)&#10;・ゲーム形式・課題確認 (40分)" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/30 focus:bg-white text-xs leading-relaxed"></textarea>
+                </div>
+                <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">持ち物・集合・メモ（任意）</label>
                     <textarea id="club-memo-input" rows="2" placeholder="例：ユニフォーム持参、7:30学校集合" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"></textarea>
                 </div>
@@ -826,6 +845,7 @@
         let forceShowPeriod7Dates = new Set();
         let clubYear = now.getFullYear();
         let clubMonth = now.getMonth();
+        let clubSideTab = 'upcoming';
 
         let currentView = 'calendar';
         let taskScope = 'active';
@@ -2022,6 +2042,7 @@
                         <div data-club-id="${c.id}" class="club-cell-badge px-1.5 py-0.5 rounded border text-[10px] font-bold ${st.cls} leading-tight">
                             <div class="truncate">${c.time ? `${c.time} ` : ''}${c.title}</div>
                             ${c.place ? `<div class="text-[9px] opacity-80 truncate">📍${c.place}</div>` : ''}
+                            ${c.menu ? `<div class="text-[9px] text-emerald-900 font-extrabold truncate">📋メニューあり</div>` : ''}
                         </div>
                     `;
                 });
@@ -2074,16 +2095,95 @@
                         </div>
                         <div class="text-xs font-extrabold text-slate-900">${c.title}</div>
                         <div class="text-[11px] text-slate-600">${c.time ? `🕒 ${c.time}` : ''} ${c.place ? `📍 ${c.place}` : ''}</div>
+                        ${c.menu ? `<div class="p-1.5 rounded-lg bg-emerald-50/80 border border-emerald-200 text-[11px] text-emerald-950 whitespace-pre-wrap"><span class="font-extrabold text-emerald-800">📋 練習メニュー:</span>\n${c.menu}</div>` : ''}
                         ${c.memo ? `<p class="text-[11px] text-slate-500">${c.memo}</p>` : ''}
                     `;
                     row.addEventListener('click', () => openClubModal(c));
                     listContainer.appendChild(row);
                 });
             }
+
+            // 練習メニュー記録一覧
+            renderClubMenusList();
+        }
+
+        function renderClubMenusList() {
+            const container = document.getElementById('club-menus-list');
+            if (!container) return;
+            const keyword = (document.getElementById('club-menu-search-input')?.value || '').trim().toLowerCase();
+            const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+
+            const menuEvents = clubEvents
+                .filter(c => (c.menu && c.menu.trim()) && isDateInSelectedAcademicYear(c.date))
+                .filter(c => {
+                    if (!keyword) return true;
+                    return (c.menu || '').toLowerCase().includes(keyword) ||
+                        (c.title || '').toLowerCase().includes(keyword) ||
+                        (c.date || '').includes(keyword) ||
+                        (c.memo || '').toLowerCase().includes(keyword);
+                })
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            if (menuEvents.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">${keyword ? '検索に一致するメニュー記録はありません' : 'まだ練習メニューの記録がありません。<br>カレンダーの日付や「＋ 記録」から入力できます。'}</p>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            menuEvents.forEach(c => {
+                const st = CLUB_CAT_STYLES[c.category] || CLUB_CAT_STYLES.practice;
+                const [y, m, d] = c.date.split('-').map(Number);
+                const dow = new Date(y, m - 1, d).getDay();
+                const row = document.createElement('div');
+                row.className = 'p-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/25 hover:bg-white cursor-pointer space-y-1.5 transition-all';
+                row.innerHTML = `
+                    <div class="flex items-center justify-between gap-1">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-black text-slate-800">${c.date} (${dowNames[dow]})</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border ${st.cls}">${st.label}</span>
+                        </div>
+                        <span class="text-[10px] font-bold text-slate-500">${c.time || ''}</span>
+                    </div>
+                    <div class="text-xs font-extrabold text-slate-800">${c.title} ${c.place ? `<span class="text-[11px] font-normal text-slate-500">@${c.place}</span>` : ''}</div>
+                    <div class="p-2 rounded-lg bg-white border border-emerald-200/90 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">${c.menu}</div>
+                    ${c.memo ? `<div class="text-[11px] text-slate-500">📝 ${c.memo}</div>` : ''}
+                `;
+                row.addEventListener('click', () => openClubModal(c));
+                container.appendChild(row);
+            });
+        }
+        function openClubModal(clubItem = null, defaultDate = null) {
+            const modal = document.getElementById('club-modal');
+            if (clubItem) {
+                document.getElementById('club-modal-title').textContent = '🏆 部活予定・練習メニューの編集';
+                document.getElementById('club-id-input').value = clubItem.id;
+                document.getElementById('club-date-input').value = clubItem.date;
+                document.getElementById('club-category-input').value = clubItem.category || 'practice';
+                document.getElementById('club-title-input').value = clubItem.title || '';
+                document.getElementById('club-time-input').value = clubItem.time || '';
+                document.getElementById('club-place-input').value = clubItem.place || '';
+                document.getElementById('club-menu-input').value = clubItem.menu || '';
+                document.getElementById('club-memo-input').value = clubItem.memo || '';
+                document.getElementById('club-sync-main-input').checked = !!clubItem.syncToMain;
+                document.getElementById('delete-club-btn').classList.remove('hidden');
+            } else {
+                document.getElementById('club-modal-title').textContent = '🏆 部活予定・練習メニューの追加';
+                document.getElementById('club-id-input').value = '';
+                document.getElementById('club-date-input').value = defaultDate || selectedDateStr;
+                document.getElementById('club-category-input').value = 'practice';
+                document.getElementById('club-title-input').value = '通常練習';
+                document.getElementById('club-time-input').value = '16:00-18:00';
+                document.getElementById('club-place-input').value = '体育館';
+                document.getElementById('club-menu-input').value = '';
+                document.getElementById('club-memo-input').value = '';
+                document.getElementById('club-sync-main-input').checked = false;
+                document.getElementById('delete-club-btn').classList.add('hidden');
+            }
+            modal.classList.remove('hidden');
         }
 
         // =========================================================
-        // 10. モーダル制御（予定・時間割・領域・引継ぎ・同期・部活）
+        // 10. モーダル制御（予定追加・時間割・領域・引継ぎ・メモ）
         // =========================================================
         function openItemModal(item = null, defaultProjId = null) {
             const modal = document.getElementById('item-modal');
@@ -2094,7 +2194,7 @@
                 document.getElementById('item-modal-title').textContent = '予定・仕事の編集';
                 document.getElementById('item-id-input').value = item.id;
                 document.getElementById('item-type-input').value = item.type || 'task';
-                projSel.value = item.projectId || projects[0]?.id;
+                projSel.value = item.projectId || projects[0]?.id || '';
                 document.getElementById('item-title-input').value = item.title || '';
                 document.getElementById('item-date-input').value = item.date || selectedDateStr;
                 document.getElementById('item-time-input').value = item.time || '';
@@ -2110,7 +2210,7 @@
                 document.getElementById('item-modal-title').textContent = '予定・仕事の追加';
                 document.getElementById('item-id-input').value = '';
                 document.getElementById('item-type-input').value = 'task';
-                projSel.value = defaultProjId || projects[0]?.id;
+                projSel.value = defaultProjId || projects[0]?.id || '';
                 document.getElementById('item-title-input').value = '';
                 document.getElementById('item-date-input').value = selectedDateStr;
                 document.getElementById('item-time-input').value = '';
@@ -2131,10 +2231,12 @@
             tbody.innerHTML = '';
             for (let p = 1; p <= 7; p++) {
                 const tr = document.createElement('tr');
-                let cells = `<td class="border border-slate-200 p-2 text-center font-extrabold bg-slate-50">${p}限</td>`;
+                let cells = `<td class="border border-slate-200 p-2 text-center font-black bg-slate-50">${p}限</td>`;
                 for (let dow = 1; dow <= 5; dow++) {
                     const val = timetable[`${dow}_${p}`] || '';
-                    cells += `<td class="border border-slate-200 p-1"><input type="text" data-dow="${dow}" data-period="${p}" value="${val.replace(/"/g, '&quot;')}" class="tt-setup-cell w-full px-2 py-1.5 rounded border border-slate-200 text-xs font-bold"></td>`;
+                    cells += `<td class="border border-slate-200 p-1">
+                        <input type="text" data-dow="${dow}" data-period="${p}" value="${val.replace(/"/g, '&quot;')}" placeholder="空き" class="tt-setup-cell w-full px-2 py-1.5 rounded border border-slate-200 text-xs font-bold">
+                    </td>`;
                 }
                 tr.innerHTML = cells;
                 tbody.appendChild(tr);
@@ -2144,22 +2246,22 @@
             ptGrid.innerHTML = '';
             for (let p = 1; p <= 7; p++) {
                 const reg = periodTimes.regular[p] || { start: '', end: '' };
-                const sh = periodTimes.short[p] || { start: '', end: '' };
+                const sht = periodTimes.short[p] || { start: '', end: '' };
                 const box = document.createElement('div');
-                box.className = 'p-2.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1 text-xs';
+                box.className = 'p-2.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5 text-xs';
                 box.innerHTML = `
-                    <div class="font-extrabold text-slate-800">${p}限</div>
-                    <div class="flex items-center gap-1 text-[11px]">
-                        <span class="text-indigo-700 font-bold w-8">通常:</span>
-                        <input type="time" data-mode="regular" data-p="${p}" data-f="start" value="${reg.start}" class="pt-setup-inp px-1 py-0.5 rounded border border-slate-300 bg-white">
-                        <span>-</span>
-                        <input type="time" data-mode="regular" data-p="${p}" data-f="end" value="${reg.end}" class="pt-setup-inp px-1 py-0.5 rounded border border-slate-300 bg-white">
+                    <div class="font-black text-slate-800">${p}限の時間</div>
+                    <div class="flex items-center gap-1">
+                        <span class="text-[10px] font-bold text-indigo-700 w-9">通常:</span>
+                        <input type="time" data-mode="regular" data-p="${p}" data-f="start" value="${reg.start}" class="pt-setup-inp px-1 py-0.5 rounded border border-slate-300 bg-white text-[11px]">
+                        <span>〜</span>
+                        <input type="time" data-mode="regular" data-p="${p}" data-f="end" value="${reg.end}" class="pt-setup-inp px-1 py-0.5 rounded border border-slate-300 bg-white text-[11px]">
                     </div>
-                    <div class="flex items-center gap-1 text-[11px]">
-                        <span class="text-amber-700 font-bold w-8">短縮:</span>
-                        <input type="time" data-mode="short" data-p="${p}" data-f="start" value="${sh.start}" class="pt-setup-inp px-1 py-0.5 rounded border border-slate-300 bg-white">
-                        <span>-</span>
-                        <input type="time" data-mode="short" data-p="${p}" data-f="end" value="${sh.end}" class="pt-setup-inp px-1 py-0.5 rounded border border-slate-300 bg-white">
+                    <div class="flex items-center gap-1">
+                        <span class="text-[10px] font-bold text-amber-700 w-9">短縮:</span>
+                        <input type="time" data-mode="short" data-p="${p}" data-f="start" value="${sht.start}" class="pt-setup-inp px-1 py-0.5 rounded border border-slate-300 bg-white text-[11px]">
+                        <span>〜</span>
+                        <input type="time" data-mode="short" data-p="${p}" data-f="end" value="${sht.end}" class="pt-setup-inp px-1 py-0.5 rounded border border-slate-300 bg-white text-[11px]">
                     </div>
                 `;
                 ptGrid.appendChild(box);
@@ -2174,49 +2276,22 @@
             projects.forEach((p, idx) => {
                 const badgeCls = COLOR_BADGE_MAP[p.color] || COLOR_BADGE_MAP.indigo;
                 const row = document.createElement('div');
-                row.className = 'p-2 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2';
+                row.className = 'flex items-center justify-between p-2 rounded-xl border border-slate-200 bg-slate-50';
                 row.innerHTML = `
                     <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold border ${badgeCls}">${p.name}</span>
-                    <div class="flex items-center gap-1">
-                        <button type="button" data-idx="${idx}" class="proj-up-btn px-2 py-1 rounded bg-white border border-slate-200 text-xs font-bold">▲</button>
-                        <button type="button" data-idx="${idx}" class="proj-down-btn px-2 py-1 rounded bg-white border border-slate-200 text-xs font-bold">▼</button>
-                        ${projects.length > 1 ? `<button type="button" data-id="${p.id}" class="proj-del-btn px-2 py-1 rounded bg-rose-50 text-rose-700 text-xs font-bold">削除</button>` : ''}
-                    </div>
+                    ${projects.length > 1 ? `<button type="button" data-idx="${idx}" class="del-proj-btn px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">削除</button>` : '<span class="text-[10px] text-slate-400">必須</span>'}
                 `;
                 list.appendChild(row);
             });
-
-            list.querySelectorAll('.proj-up-btn').forEach(btn => {
+            list.querySelectorAll('.del-proj-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    const i = Number(btn.dataset.idx);
-                    if (i > 0) {
-                        [projects[i - 1], projects[i]] = [projects[i], projects[i - 1]];
-                        saveAllState();
-                        openProjectModal();
-                        renderBoardView();
-                    }
-                });
-            });
-            list.querySelectorAll('.proj-down-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const i = Number(btn.dataset.idx);
-                    if (i < projects.length - 1) {
-                        [projects[i], projects[i + 1]] = [projects[i + 1], projects[i]];
-                        saveAllState();
-                        openProjectModal();
-                        renderBoardView();
-                    }
-                });
-            });
-            list.querySelectorAll('.proj-del-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    projects = projects.filter(x => x.id !== btn.dataset.id);
+                    const idx = Number(btn.dataset.idx);
+                    projects.splice(idx, 1);
                     saveAllState();
                     openProjectModal();
                     renderAll();
                 });
             });
-
             document.getElementById('project-modal').classList.remove('hidden');
         }
 
@@ -2226,143 +2301,122 @@
             document.getElementById('handover-modal').classList.remove('hidden');
         }
 
-        function generateHandoverText(mode) {
-            const projFilter = document.getElementById('handover-project-filter').value;
-            let out = [];
-
-            if (mode === 'tasks' || mode === 'all') {
-                out.push(`========================================`);
-                out.push(`【校務・仕事・行事 引継ぎ記録（${selectedAcademicYear === 'all' ? '全年度' : selectedAcademicYear + '年度'}）】`);
-                out.push(`========================================\n`);
-
-                const targetProjs = projFilter === 'all' ? projects : projects.filter(p => p.id === projFilter);
-                targetProjs.forEach(p => {
-                    const pItems = items
-                        .filter(it => it.projectId === p.id && isDateInSelectedAcademicYear(it.date))
-                        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-                    if (pItems.length > 0) {
-                        out.push(`■ ${p.name}（${pItems.length}件）`);
-                        pItems.forEach(it => {
-                            out.push(`  ・[${it.date || '日付なし'}] ${it.title} ${it.done ? '(完了)' : '(未完)'}`);
-                            if (it.memo) out.push(`     メモ: ${it.memo.replace(/\n/g, ' / ')}`);
-                        });
-                        out.push('');
-                    }
-                });
-            }
-
-            if (mode === 'memos' || mode === 'all') {
-                const byDate = freeMemos.byDate || {};
-                const dates = Object.keys(byDate)
-                    .filter(d => isDateInSelectedAcademicYear(d))
-                    .sort();
-
-                const adminEntries = [];
-                const insightEntries = [];
-
-                dates.forEach(d => {
-                    const entry = byDate[d] || {};
-                    (entry.adminText || '').split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
-                        adminEntries.push({ date: d, text: line });
-                    });
-                    (entry.insightText || '').split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
-                        insightEntries.push({ date: d, text: line });
-                    });
-                });
-
-                out.push(`========================================`);
-                out.push(`【事務的連絡・気づきメモ 引継ぎ一覧（${selectedAcademicYear === 'all' ? '全年度' : selectedAcademicYear + '年度'}）】`);
-                out.push(`========================================\n`);
-
-                out.push(`■ 事務的連絡・確認事項（計 ${adminEntries.length}件）`);
-                if (adminEntries.length === 0) {
-                    out.push(`  （記録なし）`);
-                } else {
-                    adminEntries.forEach((item, idx) => {
-                        out.push(`  ${idx + 1}. [${item.date}] ${item.text}`);
-                    });
-                }
-                out.push('');
-
-                out.push(`■ 気づき・来年度への改善点（計 ${insightEntries.length}件）`);
-                if (insightEntries.length === 0) {
-                    out.push(`  （記録なし）`);
-                } else {
-                    insightEntries.forEach((item, idx) => {
-                        out.push(`  ${idx + 1}. [${item.date}] ${item.text}`);
-                    });
-                }
-                out.push('');
-            }
-
-            document.getElementById('handover-output-textarea').value = out.join('\n');
-        }
-
-        function openClubModal(clubItem = null, defaultDate = null) {
-            const modal = document.getElementById('club-modal');
-            if (clubItem) {
-                document.getElementById('club-modal-title').textContent = '🏆 部活予定の編集';
-                document.getElementById('club-id-input').value = clubItem.id;
-                document.getElementById('club-date-input').value = clubItem.date;
-                document.getElementById('club-category-input').value = clubItem.category || 'practice';
-                document.getElementById('club-title-input').value = clubItem.title || '';
-                document.getElementById('club-time-input').value = clubItem.time || '';
-                document.getElementById('club-place-input').value = clubItem.place || '';
-                document.getElementById('club-memo-input').value = clubItem.memo || '';
-                document.getElementById('club-sync-main-input').checked = !!clubItem.syncToMain;
-                document.getElementById('delete-club-btn').classList.remove('hidden');
-            } else {
-                document.getElementById('club-modal-title').textContent = '🏆 部活予定の追加';
-                document.getElementById('club-id-input').value = '';
-                document.getElementById('club-date-input').value = defaultDate || selectedDateStr;
-                document.getElementById('club-category-input').value = 'practice';
-                document.getElementById('club-title-input').value = '通常練習';
-                document.getElementById('club-time-input').value = '16:00-18:00';
-                document.getElementById('club-place-input').value = '体育館';
-                document.getElementById('club-memo-input').value = '';
-                document.getElementById('club-sync-main-input').checked = false;
-                document.getElementById('delete-club-btn').classList.add('hidden');
-            }
-            modal.classList.remove('hidden');
-        }
-
-        // =========================================================
-        // 11. 全体再描画＆イベントリスナー登録
-        // =========================================================
-        function countNonEmptyLines(text) {
-            return (text || '').split('\n').map(l => l.trim()).filter(Boolean).length;
-        }
-
         function ensureDayMemoObj(dateStr) {
             if (!freeMemos || typeof freeMemos !== 'object') freeMemos = { byDate: {} };
-            if (!freeMemos.byDate) freeMemos.byDate = {};
-            if (!freeMemos.byDate[dateStr]) freeMemos.byDate[dateStr] = { adminText: '', insightText: '' };
+            if (!freeMemos.byDate || typeof freeMemos.byDate !== 'object') freeMemos.byDate = {};
+            if (!freeMemos.byDate[dateStr]) {
+                freeMemos.byDate[dateStr] = { adminText: '', insightText: '' };
+            }
             return freeMemos.byDate[dateStr];
+        }
+
+        function countNonEmptyLines(text) {
+            return String(text || '').split('\n').map(s => s.trim()).filter(Boolean).length;
         }
 
         function renderSelectedDateMemos() {
             const [y, m, d] = selectedDateStr.split('-').map(Number);
-            document.getElementById('selected-date-memo-title').textContent = `📝 ${m}月${d}日のメモ`;
-
+            const titleEl = document.getElementById('selected-date-memo-title');
+            if (titleEl) titleEl.textContent = `📝 ${m}月${d}日のメモ`;
             const entry = ensureDayMemoObj(selectedDateStr);
             const adminTa = document.getElementById('day-memo-admin-textarea');
             const insightTa = document.getElementById('day-memo-insight-textarea');
-            if (adminTa && adminTa.value !== (entry.adminText || '')) {
-                adminTa.value = entry.adminText || '';
-            }
-            if (insightTa && insightTa.value !== (entry.insightText || '')) {
-                insightTa.value = entry.insightText || '';
-            }
+            if (adminTa) adminTa.value = entry.adminText || '';
+            if (insightTa) insightTa.value = entry.insightText || '';
             const adminCnt = countNonEmptyLines(entry.adminText);
             const insightCnt = countNonEmptyLines(entry.insightText);
-            document.getElementById('day-memo-admin-count').textContent = `${adminCnt}件`;
-            document.getElementById('day-memo-insight-count').textContent = `${insightCnt}件`;
-            document.getElementById('selected-date-memo-total-badge').textContent = `計 ${adminCnt + insightCnt}件`;
+            const adminCntEl = document.getElementById('day-memo-admin-count');
+            const insightCntEl = document.getElementById('day-memo-insight-count');
+            const totalBadge = document.getElementById('selected-date-memo-total-badge');
+            if (adminCntEl) adminCntEl.textContent = `${adminCnt}件`;
+            if (insightCntEl) insightCntEl.textContent = `${insightCnt}件`;
+            if (totalBadge) totalBadge.textContent = `計 ${adminCnt + insightCnt}件`;
         }
 
+        function generateHandoverText(mode = 'all') {
+            const projId = document.getElementById('handover-project-filter').value;
+            const lines = [];
+            const yrLabel = selectedAcademicYear === 'all' ? '全年度' : `${selectedAcademicYear}年度`;
+            lines.push(`========================================`);
+            lines.push(`【${yrLabel} 校務・授業 引継ぎ資料】作成日: ${todayStr}`);
+            lines.push(`========================================\n`);
+
+            if (mode === 'tasks' || mode === 'all') {
+                lines.push(`■ 1. 校務・行事・仕事記録`);
+                const targetProjects = projId === 'all' ? projects : projects.filter(p => p.id === projId);
+                targetProjects.forEach(p => {
+                    const pItems = items
+                        .filter(it => it.projectId === p.id && isDateInSelectedAcademicYear(it.date))
+                        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+                    if (pItems.length > 0) {
+                        lines.push(`\n【${p.name}】`);
+                        pItems.forEach(it => {
+                            lines.push(`・${it.date || '日付未定'} [${it.done ? '完了' : '未了'}] ${it.title}${it.memo ? `（メモ: ${it.memo}）` : ''}`);
+                        });
+                    }
+                });
+                lines.push('');
+            }
+
+            if (mode === 'lessons' || mode === 'all') {
+                lines.push(`■ 2. 1年間の授業進度・単元メモ記録`);
+                initLessonDateRange();
+                const startStr = document.getElementById('lesson-start-date').value;
+                const endStr = document.getElementById('lesson-end-date').value;
+                const subjects = getActiveSubjectsList();
+                const occMap = computeLessonOccurrences(startStr, endStr);
+                subjects.forEach(subj => {
+                    const list = occMap[subj] || [];
+                    lines.push(`\n【${subj}】（計 ${list.length}回）`);
+                    if (lessonPlans[subj]) lines.push(`  全体方針・教材: ${lessonPlans[subj]}`);
+                    list.forEach((occ, idx) => {
+                        const key = `${subj}__${occ.dateStr}_${occ.period}`;
+                        const note = lessonNotes[key] || '';
+                        if (note) {
+                            lines.push(`  第${idx + 1}回 ${occ.label}: ${note}`);
+                        }
+                    });
+                });
+                lines.push('');
+            }
+
+            if (mode === 'memos' || mode === 'all') {
+                lines.push(`■ 3. 事務的連絡・気づき改善メモ（1行1件）`);
+                const byDate = (freeMemos && freeMemos.byDate) ? freeMemos.byDate : {};
+                const dates = Object.keys(byDate).filter(d => isDateInSelectedAcademicYear(d)).sort();
+                let totalAdmin = 0;
+                let totalInsight = 0;
+                const adminLines = [];
+                const insightLines = [];
+                dates.forEach(dStr => {
+                    const entry = byDate[dStr] || {};
+                    const aList = String(entry.adminText || '').split('\n').map(s => s.trim()).filter(Boolean);
+                    const iList = String(entry.insightText || '').split('\n').map(s => s.trim()).filter(Boolean);
+                    aList.forEach(line => {
+                        totalAdmin++;
+                        adminLines.push(`  ${totalAdmin}. [${dStr}] ${line}`);
+                    });
+                    iList.forEach(line => {
+                        totalInsight++;
+                        insightLines.push(`  ${totalInsight}. [${dStr}] ${line}`);
+                    });
+                });
+                lines.push(`\n【📋 事務的連絡・確認事項】（計 ${totalAdmin}件）`);
+                lines.push(adminLines.length > 0 ? adminLines.join('\n') : '  （記録なし）');
+                lines.push(`\n【💡 気づき・来年度への改善メモ】（計 ${totalInsight}件）`);
+                lines.push(insightLines.length > 0 ? insightLines.join('\n') : '  （記録なし）');
+                lines.push('');
+            }
+
+            document.getElementById('handover-output-textarea').value = lines.join('\n');
+        }
+
+        // =========================================================
+        // 11. 全体再描画＆イベントリスナー初期化
+        // =========================================================
         function renderAll() {
-            renderSelectedDateTimetable();
             renderCalendar();
+            renderSelectedDateTimetable();
             renderSelectedDateItems();
             renderSelectedDateMemos();
             renderTaskList();
@@ -2388,44 +2442,33 @@
             });
         });
 
-        // 年度切り替えセレクタ
+        // 年度切替
         const yearSel = document.getElementById('academic-year-select');
-        if (yearSel) {
-            yearSel.value = selectedAcademicYear;
-            yearSel.addEventListener('change', (e) => {
-                selectedAcademicYear = e.target.value;
-                if (selectedAcademicYear !== 'all') {
-                    const y = Number(selectedAcademicYear);
-                    if (selectedAcademicYear === defaultAcademicYear) {
-                        currentYear = now.getFullYear();
-                        currentMonth = now.getMonth();
-                        selectedDateStr = todayStr;
-                    } else {
-                        currentYear = y;
-                        currentMonth = 3; // 4月
-                        selectedDateStr = `${y}-04-01`;
-                    }
-                    clubYear = currentYear;
-                    clubMonth = currentMonth;
-                }
-                renderAll();
-                showToast(selectedAcademicYear === 'all' ? '全年度のデータを表示します' : `${selectedAcademicYear}年度に切り替えました`);
-            });
-        }
+        yearSel.value = selectedAcademicYear;
+        yearSel.addEventListener('change', () => {
+            selectedAcademicYear = yearSel.value;
+            if (selectedAcademicYear !== 'all') {
+                const y = Number(selectedAcademicYear);
+                document.getElementById('lesson-start-date').value = `${y}-04-01`;
+                document.getElementById('lesson-end-date').value = `${y + 1}-03-31`;
+            }
+            renderAll();
+        });
 
-        // 時程モード切替
+        // 7限目表示ボタン
+        document.getElementById('show-period-7-btn').addEventListener('click', () => {
+            forceShowPeriod7Dates.add(selectedDateStr);
+            renderSelectedDateTimetable();
+        });
+
+        // 選択日の時程モード変更
         document.getElementById('day-schedule-mode-select').addEventListener('change', (e) => {
             dayScheduleModes[selectedDateStr] = e.target.value;
             saveAllState();
             renderSelectedDateTimetable();
         });
 
-        document.getElementById('show-period-7-btn').addEventListener('click', () => {
-            forceShowPeriod7Dates.add(selectedDateStr);
-            renderSelectedDateTimetable();
-        });
-
-        // 終日変更パネル
+        // 終日変更・別曜日日課パネル
         document.getElementById('toggle-all-day-override-btn').addEventListener('click', () => {
             document.getElementById('all-day-override-panel').classList.toggle('hidden');
         });
@@ -2434,7 +2477,7 @@
             const evName = document.getElementById('all-day-event-input').value.trim();
             if (!evName) return;
             for (let p = 1; p <= 7; p++) {
-                timetableOverrides[`${selectedDateStr}_${p}`] = { subject: evName, sourceSlot: '終日行事', notMine: true };
+                timetableOverrides[`${selectedDateStr}_${p}`] = { subject: evName, sourceSlot: '', notMine: true, isCut: true };
             }
             saveAllState();
             renderSelectedDateTimetable();
@@ -2555,7 +2598,36 @@
         // 部活重ね表示コントロール
         document.getElementById('club-overlay-filter-select').addEventListener('change', renderClubView);
 
-        // 授業進度コントロール
+        // 部活右パネルタブ切替＆メニュー検索
+        document.querySelectorAll('.club-side-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                clubSideTab = btn.dataset.clubTab;
+                document.querySelectorAll('.club-side-tab-btn').forEach(b => {
+                    b.classList.remove('bg-white', 'text-indigo-700', 'shadow-2xs');
+                    b.classList.add('text-slate-600');
+                });
+                btn.classList.add('bg-white', 'text-indigo-700', 'shadow-2xs');
+                btn.classList.remove('text-slate-600');
+
+                const isMenus = clubSideTab === 'menus';
+                document.getElementById('club-upcoming-panel').classList.toggle('hidden', isMenus);
+                document.getElementById('club-menus-panel').classList.toggle('hidden', !isMenus);
+                document.getElementById('club-side-panel-title').textContent = isMenus ? '📋 練習メニュー記録一覧' : '🏆 今後の予定・試合';
+                if (isMenus) renderClubMenusList();
+            });
+        });
+        document.getElementById('club-menu-search-input').addEventListener('input', renderClubMenusList);
+        document.getElementById('open-quick-menu-add-btn').addEventListener('click', () => {
+            const existingToday = clubEvents.find(c => c.date === todayStr);
+            if (existingToday) {
+                openClubModal(existingToday);
+            } else {
+                openClubModal(null, todayStr);
+            }
+            setTimeout(() => document.getElementById('club-menu-input')?.focus(), 50);
+        });
+
+        // 授業・進度の学期ボタン切替
         document.querySelectorAll('.lesson-term-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 document.querySelectorAll('.lesson-term-btn').forEach(b => {
@@ -2563,6 +2635,7 @@
                     b.classList.add('text-slate-700');
                 });
                 btn.classList.add('bg-white', 'text-indigo-700', 'shadow-2xs');
+                btn.classList.remove('text-slate-700');
 
                 const y = Number(selectedAcademicYear === 'all' ? defaultAcademicYear : selectedAcademicYear);
                 const t = btn.dataset.term;
@@ -2814,6 +2887,7 @@
                 title: document.getElementById('club-title-input').value.trim(),
                 time: document.getElementById('club-time-input').value.trim(),
                 place: document.getElementById('club-place-input').value.trim(),
+                menu: document.getElementById('club-menu-input').value.trim(),
                 memo: document.getElementById('club-memo-input').value.trim(),
                 syncToMain
             };
@@ -2898,6 +2972,7 @@
                             title: '通常練習',
                             time: timeVal,
                             place: placeVal,
+                            menu: '',
                             memo: '',
                             syncToMain: false
                         });
