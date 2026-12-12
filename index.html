@@ -1109,6 +1109,29 @@
         // =========================================================
         // 5. 選択日の授業・時間割レンダリング
         // =========================================================
+        function isAutoSchoolBreakDate(dateStr) {
+            if (schoolBreaks.some(b => dateStr > b.startDate && dateStr < (b.endDate || b.startDate))) {
+                return true;
+            }
+            const sortedCeremonies = [...schoolBreaks].sort((a, b) => a.startDate.localeCompare(b.startDate));
+            for (let i = 0; i < sortedCeremonies.length; i++) {
+                const c = sortedCeremonies[i];
+                if (c.title.includes('終業式')) {
+                    const nextOpening = sortedCeremonies.slice(i + 1).find(x => x.title.includes('始業式') && x.startDate > c.startDate);
+                    if (nextOpening) {
+                        if (dateStr > c.startDate && dateStr < nextOpening.startDate) return true;
+                    } else if (c.title.includes('3学期')) {
+                        const yr = c.startDate.slice(0, 4);
+                        if (dateStr > c.startDate && dateStr <= `${yr}-03-31`) return true;
+                    }
+                } else if (c.title.includes('1学期') && c.title.includes('始業式')) {
+                    const yr = c.startDate.slice(0, 4);
+                    if (dateStr >= `${yr}-04-01` && dateStr < c.startDate) return true;
+                }
+            }
+            return false;
+        }
+
         function renderSelectedDateTimetable() {
             const [y, m, d] = selectedDateStr.split('-').map(Number);
             const dt = new Date(y, m - 1, d);
@@ -1123,9 +1146,10 @@
 
             const container = document.getElementById('selected-date-periods-list');
             container.innerHTML = '';
+            const isAutoBreak = isAutoSchoolBreakDate(selectedDateStr);
 
             for (let period = 1; period <= 7; period++) {
-                const baseSubj = (dow >= 1 && dow <= 5) ? (timetable[`${dow}_${period}`] || '') : '';
+                const baseSubj = (!isAutoBreak && dow >= 1 && dow <= 5) ? (timetable[`${dow}_${period}`] || '') : '';
                 const ov = timetableOverrides[`${selectedDateStr}_${period}`];
                 const isModified = !!ov;
                 const displayVal = isModified ? (ov.subject || '') : baseSubj;
