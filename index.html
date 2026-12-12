@@ -1146,8 +1146,8 @@
                 let mainTextHtml = '';
                 if (isPureCut) {
                     mainTextHtml = displayVal
-                        ? `<span class="text-rose-700 font-extrabold">✂️ ${displayVal}</span>`
-                        : `<span class="text-rose-600 font-extrabold">✂️ 授業カット</span>`;
+                        ? `<span class="text-rose-700 font-extrabold">${displayVal}</span>`
+                        : ``;
                 } else if (displayVal) {
                     mainTextHtml = notMine
                         ? `<span class="text-slate-600 font-bold">${displayVal}</span>`
