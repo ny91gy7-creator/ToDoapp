@@ -411,14 +411,26 @@
                     <label class="block text-xs font-bold text-slate-600 mb-1">詳細メモ（任意）</label>
                     <textarea id="item-memo-input" rows="2" placeholder="連絡事項・準備物・引継ぎメモなど" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"></textarea>
                 </div>
-                <div class="flex items-center justify-between pt-1">
+                <div class="grid grid-cols-2 gap-1.5 pt-1 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
                     <label class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 cursor-pointer">
                         <input type="checkbox" id="item-student-input" class="rounded text-indigo-600">
-                        <span>📢 生徒共有（部活カレンダーにも薄く表示）</span>
+                        <span>📢 生徒共有</span>
                     </label>
-                    <label class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 cursor-pointer">
+                    <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer">
+                        <input type="checkbox" id="item-muted-input" class="rounded text-slate-600">
+                        <span>🌫️ 参考表示（薄く表示）</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 cursor-pointer">
+                        <input type="checkbox" id="item-show-board-input" checked class="rounded text-sky-600">
+                        <span>🗂️ 領域別ボードにも表示</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 cursor-pointer">
+                        <input type="checkbox" id="item-show-club-input" class="rounded text-amber-600">
+                        <span>🏆 部活にも表示（薄く）</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 cursor-pointer col-span-2 pt-1 border-t border-slate-200/70">
                         <input type="checkbox" id="item-done-input" class="rounded text-emerald-600">
-                        <span>完了済にする</span>
+                        <span>✅ 完了済にする</span>
                     </label>
                 </div>
                 <div class="flex items-center justify-between pt-3 border-t border-slate-100">
@@ -1260,6 +1272,21 @@
                 let dayItems = items.filter(it => it.date === dateStr);
                 if (studentOnly) dayItems = dayItems.filter(it => it.isStudentShared);
 
+                const dayClubs = clubEvents.filter(c => c.date === dateStr);
+                let clubHeaderHtml = '';
+                if (!studentOnly && dayClubs.length > 0) {
+                    const c = dayClubs[0];
+                    if (c.category !== 'match' && c.category !== 'tournament') {
+                        const clubMiniColors = {
+                            practice: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                            off: 'bg-slate-200 text-slate-600 border-slate-300'
+                        };
+                        const cCls = clubMiniColors[c.category] || clubMiniColors.practice;
+                        const cLabel = c.category === 'off' ? 'OFF' : (c.time || c.title);
+                        clubHeaderHtml = `<span class="px-1 py-0.2 rounded border text-[9px] font-extrabold truncate max-w-[68px] ${cCls}" title="部活: ${c.title} ${c.time || ''}">${cLabel}</span>`;
+                    }
+                }
+
                 const cell = document.createElement('div');
                 cell.className = `calendar-cell p-1.5 rounded-xl border cursor-pointer flex flex-col justify-between ${
                     isSelected ? 'border-indigo-500 ring-2 ring-indigo-200 bg-indigo-50/30' :
@@ -1274,8 +1301,9 @@
                 dayItems.slice(0, 3).forEach(it => {
                     const proj = getProjectById(it.projectId);
                     const badgeCls = COLOR_BADGE_MAP[proj.color] || COLOR_BADGE_MAP.indigo;
+                    const mutedCls = it.isMuted ? 'opacity-45' : '';
                     badgesHtml += `
-                        <div class="px-1.5 py-0.5 rounded text-[10px] font-bold border truncate ${badgeCls} ${it.done ? 'opacity-50 line-through' : ''}">
+                        <div class="px-1.5 py-0.5 rounded text-[10px] font-bold border truncate ${badgeCls} ${mutedCls} ${it.done ? 'opacity-45 line-through' : ''}">
                             ${it.type === 'task' ? '☑' : '●'} ${it.title}
                         </div>
                     `;
@@ -1286,8 +1314,11 @@
 
                 cell.innerHTML = `
                     <div class="flex items-center justify-between gap-1">
-                        <span class="text-xs font-extrabold ${isToday ? 'w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center' : numColor}">${d}</span>
-                        ${holiday ? `<span class="text-[9px] font-bold text-rose-500 truncate">${holiday}</span>` : ''}
+                        <span class="text-xs font-extrabold shrink-0 ${isToday ? 'w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center' : numColor}">${d}</span>
+                        <div class="flex items-center gap-0.5 min-w-0">
+                            ${clubHeaderHtml}
+                            ${holiday ? `<span class="text-[9px] font-bold text-rose-500 truncate">${holiday}</span>` : ''}
+                        </div>
                     </div>
                     <div class="mt-1 space-y-0.5 overflow-hidden">${badgesHtml}</div>
                 `;
@@ -1319,13 +1350,15 @@
                 const proj = getProjectById(it.projectId);
                 const badgeCls = COLOR_BADGE_MAP[proj.color] || COLOR_BADGE_MAP.indigo;
                 const row = document.createElement('div');
-                row.className = 'p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 flex items-start gap-2';
+                row.className = `p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 flex items-start gap-2 ${it.isMuted ? 'opacity-55' : ''}`;
                 row.innerHTML = `
                     <input type="checkbox" ${it.done ? 'checked' : ''} class="toggle-item-done mt-0.5 rounded text-indigo-600 cursor-pointer">
                     <div class="flex-1 min-w-0 cursor-pointer edit-item-trigger">
                         <div class="flex flex-wrap items-center gap-1 mb-0.5">
                             <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border ${badgeCls}">${proj.name}</span>
                             ${it.isStudentShared ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-600 text-white">生徒共有</span>' : ''}
+                            ${it.isMuted ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-600">参考・薄表示</span>' : ''}
+                            ${it.showInClub ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">部活表示</span>' : ''}
                             ${it.time ? `<span class="text-[10px] font-bold text-slate-500">${it.time}</span>` : ''}
                         </div>
                         <div class="text-xs font-extrabold text-slate-800 ${it.done ? 'line-through text-slate-400' : ''}">${it.title}</div>
@@ -1423,7 +1456,7 @@
                 .map((proj, idx) => ({ proj, idx }))
                 .filter(({ proj }) => !hiddenBoardProjectIds.has(proj.id))
                 .map(({ proj, idx }) => {
-                    let pItems = items.filter(it => it.projectId === proj.id && isDateInSelectedAcademicYear(it.date));
+                    let pItems = items.filter(it => it.projectId === proj.id && it.showInBoard !== false && isDateInSelectedAcademicYear(it.date));
                     if (typeFilter === 'task') pItems = pItems.filter(it => it.type === 'task');
                     if (typeFilter === 'event') pItems = pItems.filter(it => it.type === 'event');
                     if (hideDone) pItems = pItems.filter(it => !it.done);
@@ -1779,6 +1812,7 @@
                 const overlayItems = items.filter(it => {
                     if (it.date !== dateStr) return false;
                     if (it.id && it.id.startsWith('linked_')) return false;
+                    if (it.showInClub) return true;
                     if (overlayMode === 'none') return false;
                     if (overlayMode === 'student') return !!it.isStudentShared;
                     if (overlayMode === 'club_and_student') return !!it.isStudentShared || clubProjIds.includes(it.projectId);
@@ -1806,8 +1840,8 @@
 
                 let studentHtml = '';
                 overlayItems.forEach(se => {
-                    const icon = se.type === 'task' ? '☑' : '📢';
-                    studentHtml += `<div class="text-[9px] text-slate-400 truncate pl-0.5 ${se.done ? 'line-through' : ''}">${icon} ${se.title}</div>`;
+                    const icon = se.type === 'task' ? '☑ ' : '';
+                    studentHtml += `<div class="text-[9px] text-slate-400 truncate pl-0.5 ${se.done ? 'line-through' : ''}">${icon}${se.title}</div>`;
                 });
 
                 cell.innerHTML = `
@@ -1878,6 +1912,9 @@
                 document.getElementById('item-time-input').value = item.time || '';
                 document.getElementById('item-memo-input').value = item.memo || '';
                 document.getElementById('item-student-input').checked = !!item.isStudentShared;
+                document.getElementById('item-muted-input').checked = !!item.isMuted;
+                document.getElementById('item-show-board-input').checked = item.showInBoard !== false;
+                document.getElementById('item-show-club-input').checked = !!item.showInClub;
                 document.getElementById('item-done-input').checked = !!item.done;
                 document.getElementById('delete-item-btn').classList.remove('hidden');
             } else {
@@ -1890,6 +1927,9 @@
                 document.getElementById('item-time-input').value = '';
                 document.getElementById('item-memo-input').value = '';
                 document.getElementById('item-student-input').checked = false;
+                document.getElementById('item-muted-input').checked = false;
+                document.getElementById('item-show-board-input').checked = true;
+                document.getElementById('item-show-club-input').checked = false;
                 document.getElementById('item-done-input').checked = false;
                 document.getElementById('delete-item-btn').classList.add('hidden');
             }
@@ -2222,6 +2262,9 @@
                 time: document.getElementById('item-time-input').value.trim(),
                 memo: document.getElementById('item-memo-input').value.trim(),
                 isStudentShared: document.getElementById('item-student-input').checked,
+                isMuted: document.getElementById('item-muted-input').checked,
+                showInBoard: document.getElementById('item-show-board-input').checked,
+                showInClub: document.getElementById('item-show-club-input').checked,
                 done: document.getElementById('item-done-input').checked
             };
             if (id) {
@@ -2470,7 +2513,7 @@
                     id: linkedItemId,
                     type: 'event',
                     projectId: clubProj?.id || 'proj_club',
-                    title: `【部活】${payload.title}`,
+                    title: payload.title,
                     date: payload.date,
                     time: `${payload.time} ${payload.place}`.trim(),
                     memo: payload.memo,
