@@ -331,16 +331,23 @@
                 <!-- 独自項目追加パネル -->
                 <div id="custom-lesson-add-panel" class="hidden p-3 rounded-xl bg-indigo-50/80 border border-indigo-200 space-y-2">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-extrabold text-indigo-900">＋ 独自項目カードの追加（冬期休暇・考査・補習など）</span>
+                        <span class="text-xs font-extrabold text-indigo-900">＋ 独自項目カードの追加（冬期講座・補習・冬期休暇など）</span>
                         <button type="button" id="cancel-add-custom-lesson-btn" class="text-xs font-bold text-slate-500 hover:text-slate-800">✕ 閉じる</button>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <input type="text" id="custom-lesson-title-input" placeholder="例：冬期休暇 / 学年末考査" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white text-xs font-bold">
-                        <input type="date" id="custom-lesson-date-input" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white text-xs font-bold">
-                        <span class="text-xs font-bold text-slate-500">〜</span>
-                        <input type="date" id="custom-lesson-end-date-input" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white text-xs font-bold">
+                        <select id="custom-lesson-mode-select" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white text-xs font-extrabold text-indigo-900">
+                            <option value="timetable">🕒 時間割変更の科目と自動連動（冬期講座・補習など）</option>
+                            <option value="daterange">📅 期間指定で登録（冬期休暇・考査など）</option>
+                        </select>
+                        <input type="text" id="custom-lesson-title-input" placeholder="例：冬期講座（時間割変更と同じ名前）" class="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white text-xs font-bold">
+                        <div id="custom-lesson-daterange-fields" class="hidden flex flex-wrap items-center gap-1.5">
+                            <input type="date" id="custom-lesson-date-input" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white text-xs font-bold">
+                            <span class="text-xs font-bold text-slate-500">〜</span>
+                            <input type="date" id="custom-lesson-end-date-input" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white text-xs font-bold">
+                        </div>
                         <button type="button" id="exec-add-custom-lesson-btn" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">追加する</button>
                     </div>
+                    <p id="custom-lesson-mode-hint" class="text-[11px] text-indigo-800 font-medium">※「予定・仕事」タブの右側時間割の「変更」で同じ名前を入力したコマが自動で回数カウントされます。</p>
                 </div>
 
                 <!-- 学期・期間指定バー -->
@@ -1804,6 +1811,11 @@
         function computeLessonOccurrences(startStr, endStr) {
             const map = {};
             const baseSubjects = new Set(Object.values(timetable).map(s => (s || '').trim()).filter(Boolean));
+            const linkedTimetableSubjects = new Set(
+                customLessonCards
+                    .filter(c => c && c.mode === 'timetable' && (c.title || '').trim())
+                    .map(c => c.title.trim())
+            );
             const [sy, sm, sd] = startStr.split('-').map(Number);
             const [ey, em, ed] = endStr.split('-').map(Number);
             const cur = new Date(sy, sm - 1, sd);
@@ -1835,14 +1847,18 @@
                 const holiday = getJapaneseHolidayName(dStr);
                 const isSchoolBreak = schoolBreaks.some(b => dStr >= b.startDate && dStr <= (b.endDate || b.startDate)) ||
                     autoBreakRanges.some(r => dStr >= r.startDate && dStr <= r.endDate);
-                if (dow >= 1 && dow <= 5 && !holiday && !isSchoolBreak) {
+                if (dow >= 1 && dow <= 5) {
                     for (let period = 1; period <= 7; period++) {
                         const ov = timetableOverrides[`${dStr}_${period}`];
                         let subj = '';
                         if (ov) {
                             const cand = ov.notMine ? '' : (ov.subject || '').trim();
-                            subj = baseSubjects.has(cand) ? cand : '';
-                        } else {
+                            if (linkedTimetableSubjects.has(cand)) {
+                                subj = cand;
+                            } else if (!holiday && !isSchoolBreak && baseSubjects.has(cand)) {
+                                subj = cand;
+                            }
+                        } else if (!holiday && !isSchoolBreak) {
                             subj = (timetable[`${dow}_${period}`] || '').trim();
                         }
                         if (subj) {
@@ -1858,8 +1874,9 @@
                 cur.setDate(cur.getDate() + 1);
             }
 
-            // 手動追加された独自項目（冬期休暇など）の日程を展開
+            // 手動追加された期間指定項目（冬期休暇など）の日程を展開
             customLessonCards.forEach(c => {
+                if (c.mode === 'timetable') return;
                 const title = (c.title || '').trim();
                 if (!title || !c.startDate) return;
                 const cEnd = c.endDate && c.endDate >= c.startDate ? c.endDate : c.startDate;
@@ -1902,7 +1919,9 @@
             grid.innerHTML = '';
             subjects.forEach((subj, idx) => {
                 const list = occurrencesMap[subj] || [];
-                const isCustomCard = customLessonCards.some(c => (c.title || '').trim() === subj);
+                const customObj = customLessonCards.find(c => (c.title || '').trim() === subj);
+                const isCustomCard = !!customObj;
+                const isDateRangeCustom = isCustomCard && customObj.mode !== 'timetable';
                 const card = document.createElement('div');
                 card.className = `bg-white rounded-2xl border ${isCustomCard ? 'border-indigo-200 bg-indigo-50/15' : 'border-slate-200'} shadow-xs p-3.5 flex flex-col gap-2.5`;
 
@@ -1918,7 +1937,7 @@
                     rowsHtml += `
                         <div data-date="${occ.dateStr}" class="lesson-occ-row p-2 rounded-xl border ${rowBg} ${isNextOrFuture ? 'is-upcoming-occ' : ''} space-y-1">
                             <div class="flex items-center justify-between gap-1 text-[11px]">
-                                <span class="font-extrabold text-slate-700">${isCustomCard ? `${i + 1}日目` : `第${i + 1}回`} <span class="text-indigo-700">${occ.label}</span></span>
+                                <span class="font-extrabold text-slate-700">${isDateRangeCustom ? `${i + 1}日目` : `第${i + 1}回`} <span class="text-indigo-700">${occ.label}</span></span>
                                 <button type="button" data-key="${key}" class="lesson-color-cycle-btn w-4 h-4 rounded-full border border-slate-300 ${dotBg} shrink-0" title="色を変更"></button>
                             </div>
                             <input type="text" data-key="${key}" value="${noteVal.replace(/"/g, '&quot;')}" placeholder="単元・進度・連絡メモ..." class="lesson-note-input w-full px-2 py-1 rounded-lg border border-slate-200/80 bg-white/90 text-xs">
@@ -1934,7 +1953,7 @@
                             <h3 class="text-sm font-black text-slate-900 truncate">${subj}</h3>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
-                            <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">${isCustomCard ? `${list.length}日間` : `計 ${list.length}回`}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">${isDateRangeCustom ? `${list.length}日間` : `計 ${list.length}回`}</span>
                             ${isCustomCard ? `<button type="button" data-subj="${subj.replace(/"/g, '&quot;')}" class="del-custom-lesson-btn px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-extrabold" title="この独自カードを削除">✕</button>` : ''}
                         </div>
                     </div>
@@ -2730,20 +2749,39 @@
         });
         document.getElementById('exec-add-ceremony-btn').addEventListener('click', () => {
             const title = document.getElementById('ceremony-preset-select').value;
-            const dStr = document.getElementById('ceremony-date-input').value;
-            if (!title || !dStr) return;
-            schoolBreaks = schoolBreaks.filter(b => !(b.title === title && b.startDate.slice(0, 4) === dStr.slice(0, 4)));
-            schoolBreaks.push({ id: `sb_${Date.now()}`, title, startDate: dStr, endDate: dStr });
+            const dateStr = document.getElementById('ceremony-date-input').value;
+            if (!dateStr) return;
+            schoolBreaks = schoolBreaks.filter(b => b.title !== title);
+            schoolBreaks.push({
+                id: `sb_${Date.now()}`,
+                title,
+                startDate: dateStr,
+                endDate: dateStr
+            });
             for (let p = 1; p <= 7; p++) {
-                timetableOverrides[`${dStr}_${p}`] = { subject: title, sourceSlot: '', notMine: true, isCut: true };
+                timetableOverrides[`${dateStr}_${p}`] = {
+                    subject: title,
+                    sourceSlot: '',
+                    notMine: true,
+                    isCut: true
+                };
             }
             saveAllState();
-            renderSelectedDateTimetable();
-            renderLessonsView();
-            showToast(`${dStr} に「${title}」を登録しました（長期休業も自動計算されます）`);
+            renderAll();
+            showToast(`「${title}（${dateStr}）」を登録しました`);
         });
 
-        // 授業・進度の独自項目（冬期休暇等）追加パネル操作
+        // 授業・進度の独自項目（冬期講座・補習・冬期休暇等）追加パネル操作
+        document.getElementById('custom-lesson-mode-select').addEventListener('change', (e) => {
+            const isDateRange = e.target.value === 'daterange';
+            document.getElementById('custom-lesson-daterange-fields').classList.toggle('hidden', !isDateRange);
+            document.getElementById('custom-lesson-title-input').placeholder = isDateRange
+                ? '例：冬期休暇 / 学年末考査'
+                : '例：冬期講座（時間割変更と同じ名前）';
+            document.getElementById('custom-lesson-mode-hint').textContent = isDateRange
+                ? '※指定した開始日〜終了日の全日数を一覧表示します。'
+                : '※「予定・仕事」タブの右側時間割の「変更」で同じ名前を入力したコマが自動で回数カウントされます。';
+        });
         document.getElementById('open-add-custom-lesson-btn').addEventListener('click', () => {
             const panel = document.getElementById('custom-lesson-add-panel');
             panel.classList.toggle('hidden');
@@ -2756,15 +2794,18 @@
             document.getElementById('custom-lesson-add-panel').classList.add('hidden');
         });
         document.getElementById('exec-add-custom-lesson-btn').addEventListener('click', () => {
+            const mode = document.getElementById('custom-lesson-mode-select').value;
             const title = document.getElementById('custom-lesson-title-input').value.trim();
             const startDate = document.getElementById('custom-lesson-date-input').value;
             const endDate = document.getElementById('custom-lesson-end-date-input').value || startDate;
-            if (!title || !startDate) return;
+            if (!title) return;
+            if (mode === 'daterange' && !startDate) return;
             customLessonCards.push({
                 id: `cl_${Date.now()}`,
+                mode,
                 title,
-                startDate,
-                endDate
+                startDate: mode === 'daterange' ? startDate : '',
+                endDate: mode === 'daterange' ? endDate : ''
             });
             document.getElementById('custom-lesson-title-input').value = '';
             document.getElementById('custom-lesson-add-panel').classList.add('hidden');
