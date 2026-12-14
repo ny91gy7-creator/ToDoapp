@@ -347,32 +347,31 @@
                         </div>
                         <button type="button" id="exec-add-custom-lesson-btn" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">追加する</button>
                     </div>
-                    <p id="custom-lesson-mode-hint" class="text-[11px] text-indigo-800 font-medium">※「予定・仕事」タブの右側時間割の「変更」で同じ名前を入力したコマが自動で回数カウントされます。</p>
+                    <p id="custom-lesson-mode-hint" class="text-[11px] text-indigo-800">※「予定・仕事」タブの右側時間割の「変更」で同じ名前を入力したコマが自動で回数カウントされます。</p>
                 </div>
 
-                <!-- 学期・期間指定バー -->
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <!-- 学期・期間フィルタ -->
+                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                     <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
-                        <button type="button" data-term="all" class="lesson-term-btn px-2.5 py-1 rounded-lg bg-white text-indigo-700 shadow-2xs">年間</button>
+                        <button type="button" data-term="year" class="lesson-term-btn px-2.5 py-1 rounded-lg bg-white text-indigo-700 shadow-2xs">年間</button>
                         <button type="button" data-term="term1" class="lesson-term-btn px-2.5 py-1 rounded-lg text-slate-700">1学期</button>
                         <button type="button" data-term="term2" class="lesson-term-btn px-2.5 py-1 rounded-lg text-slate-700">2学期</button>
                         <button type="button" data-term="term3" class="lesson-term-btn px-2.5 py-1 rounded-lg text-slate-700">3学期</button>
                     </div>
-                    <div class="flex items-center gap-1.5 text-xs font-bold">
-                        <span class="text-slate-500">集計期間:</span>
-                        <input type="date" id="lesson-start-date" class="px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold">
+                    <div class="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+                        <input type="date" id="lesson-start-date" class="px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50">
                         <span>〜</span>
-                        <input type="date" id="lesson-end-date" class="px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold">
+                        <input type="date" id="lesson-end-date" class="px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50">
                     </div>
                 </div>
             </div>
 
-            <!-- 科目別グリッド -->
+            <!-- 科目別カード一覧 -->
             <div id="lessons-subjects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start"></div>
         </section>
 
         <!-- ========================================================= -->
-        <!-- ビュー4：部活スケジュール管理 -->
+        <!-- ビュー4：部活（練習計画・メニュー記録・課題管理） -->
         <!-- ========================================================= -->
         <section id="view-club" class="view-section hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5">
@@ -381,18 +380,18 @@
                         <button type="button" id="club-prev-month-btn" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">◀ 前月</button>
                         <h2 id="club-month-title" class="text-base sm:text-lg font-black text-slate-900 px-1">2026年 12月</h2>
                         <button type="button" id="club-next-month-btn" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">次月 ▶</button>
-                        <button type="button" id="club-today-btn" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold border border-indigo-200">今月</button>
+                        <button type="button" id="club-today-btn" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold border border-indigo-200">今日</button>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <select id="club-overlay-filter-select" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">
-                            <option value="student">学校行事：生徒共有のみ重ね表示</option>
-                            <option value="club_and_student">学校行事：生徒共有＋部活関連</option>
-                            <option value="all_events">学校行事：すべての行事</option>
-                            <option value="none">学校行事：非表示</option>
+                        <select id="club-overlay-filter-select" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700" title="学校行事・予定の重ね表示">
+                            <option value="student">重ね表示：生徒共有のみ</option>
+                            <option value="club_and_student">重ね表示：生徒共有＋部活関連</option>
+                            <option value="all_events">重ね表示：学校予定すべて</option>
+                            <option value="none">重ね表示：なし</option>
                         </select>
-                        <button type="button" id="open-club-bulk-modal-btn" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">🔁 定例一括登録</button>
-                        <button type="button" id="copy-club-schedule-btn" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-extrabold">📋 予定表コピー</button>
-                        <button type="button" id="open-club-add-modal-btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">＋ 部活予定追加</button>
+                        <button type="button" id="open-club-bulk-modal-btn" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">🔁 定例一括</button>
+                        <button type="button" id="copy-club-schedule-btn" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">📋 予定表コピー</button>
+                        <button type="button" id="open-club-add-modal-btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs">＋ 部活予定追加</button>
                     </div>
                 </div>
 
@@ -408,23 +407,98 @@
                 <div id="club-calendar-grid" class="grid grid-cols-7 gap-1 mt-1"></div>
             </div>
 
-            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5">
-                <div class="flex items-center justify-between gap-1.5 pb-2 border-b border-slate-100">
-                    <h3 id="club-side-panel-title" class="text-sm font-extrabold text-slate-800">🏆 今後の予定・試合</h3>
-                    <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-[11px] font-bold">
-                        <button type="button" data-club-tab="upcoming" class="club-side-tab-btn px-2 py-0.5 rounded bg-white text-indigo-700 shadow-2xs">今後の予定</button>
-                        <button type="button" data-club-tab="menus" class="club-side-tab-btn px-2 py-0.5 rounded text-slate-600">📋 メニュー一覧</button>
+            <div class="lg:col-span-4 space-y-3">
+                <!-- 1. 常時表示：課題・やりたい練習チェックリスト -->
+                <div class="bg-white rounded-2xl border border-amber-200/90 shadow-xs p-3.5 space-y-2">
+                    <div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-amber-100">
+                        <h3 class="text-xs sm:text-sm font-extrabold text-amber-900">🎯 課題・やりたい練習（共通リスト）</h3>
+                        <span id="club-goals-count-badge" class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold">未完了 0件</span>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <input type="text" id="club-new-goal-input" placeholder="例：クイックの入り方 / 2段トスの精度..." class="flex-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-medium">
+                        <button type="button" id="club-add-goal-btn" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold whitespace-nowrap">＋ 追加</button>
+                    </div>
+                    <div id="club-goals-list" class="space-y-1 max-h-[145px] overflow-y-auto pr-0.5"></div>
+                </div>
+
+                <!-- 2. 選択日の記録（練習メニュー ＆ メモ別枠） -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-slate-100">
+                        <div>
+                            <span class="text-[10px] font-bold text-emerald-700 block">選択日の部活記録（自動保存）</span>
+                            <h3 id="club-selected-date-title" class="text-sm font-black text-slate-900">--月--日(-)</h3>
+                        </div>
+                        <button type="button" id="club-edit-selected-event-btn" class="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold">📅 予定・時間編集</button>
+                    </div>
+                    <div id="club-selected-event-summary" class="text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200/80"></div>
+
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold text-emerald-800">📋 今日の練習メニュー</span>
+                            <button type="button" id="club-jump-dict-btn" class="text-[10px] font-extrabold text-emerald-700 hover:underline">＋ 項目別辞書から挿入 ▾</button>
+                        </div>
+                        <textarea id="club-day-menu-textarea" rows="4" class="w-full p-2 rounded-xl border border-emerald-200 bg-emerald-50/25 focus:bg-white text-xs leading-relaxed" placeholder="例：&#10;【スパイク】&#10;・棒を使ったスイング&#10;・打ち込み"></textarea>
+                    </div>
+
+                    <div class="space-y-1">
+                        <span class="text-[11px] font-extrabold text-slate-700 block">📝 今日のメモ・振り返り（メニューとは別枠）</span>
+                        <textarea id="club-day-memo-textarea" rows="3" class="w-full p-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs leading-relaxed" placeholder="選手の動き・気づき・連絡事項・欠席連絡など..."></textarea>
                     </div>
                 </div>
-                <div id="club-upcoming-panel" class="mt-2.5">
-                    <div id="club-upcoming-list" class="space-y-2 max-h-[600px] overflow-y-auto"></div>
-                </div>
-                <div id="club-menus-panel" class="hidden mt-2.5 space-y-2">
-                    <div class="flex items-center gap-1.5">
-                        <input type="text" id="club-menu-search-input" placeholder="メニュー内容・日付で検索..." class="flex-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium">
-                        <button type="button" id="open-quick-menu-add-btn" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold whitespace-nowrap">＋ 記録</button>
+
+                <!-- 3. 下段タブ：項目別メニュー辞書 / 記録一覧・出力 / 今後の予定 -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5">
+                    <div class="flex items-center justify-between gap-1 pb-2 border-b border-slate-100">
+                        <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-[11px] font-bold w-full">
+                            <button type="button" data-club-tab="dict" class="club-side-tab-btn flex-1 py-1 rounded bg-white text-indigo-700 shadow-2xs">🗂️ 項目別メニュー</button>
+                            <button type="button" data-club-tab="menus" class="club-side-tab-btn flex-1 py-1 rounded text-slate-600">📋 一覧・出力</button>
+                            <button type="button" data-club-tab="upcoming" class="club-side-tab-btn flex-1 py-1 rounded text-slate-600">🏆 今後の予定</button>
+                        </div>
                     </div>
-                    <div id="club-menus-list" class="space-y-2 max-h-[550px] overflow-y-auto"></div>
+
+                    <!-- タブA：項目別メニュー辞書 -->
+                    <div id="club-dict-panel" class="mt-2.5 space-y-2">
+                        <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/90 space-y-1.5">
+                            <div class="flex flex-wrap gap-1">
+                                <input type="text" id="club-dict-cat-input" placeholder="項目名（例：スパイク）" class="w-28 px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold">
+                                <input type="text" id="club-dict-item-input" placeholder="練習名（例：棒を使ったスイング）" class="flex-1 min-w-[120px] px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold">
+                            </div>
+                            <textarea id="club-dict-detail-input" rows="2" placeholder="詳細・やり方・意識するポイント（任意）..." class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs leading-relaxed"></textarea>
+                            <div class="flex items-center justify-between gap-1.5">
+                                <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">
+                                    <span>📷 画像を添付</span>
+                                    <input type="file" id="club-dict-image-input" accept="image/*" class="hidden">
+                                </label>
+                                <span id="club-dict-image-status" class="text-[10px] font-bold text-emerald-700 truncate flex-1"></span>
+                                <button type="button" id="club-dict-add-btn" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0">登録</button>
+                            </div>
+                        </div>
+                        <div id="club-dict-list" class="space-y-2 max-h-[260px] overflow-y-auto pr-0.5"></div>
+                    </div>
+
+                    <!-- タブB：日別メニュー＆メモ一覧・出力 -->
+                    <div id="club-menus-panel" class="hidden mt-2.5 space-y-2">
+                        <div class="flex items-center gap-1.5">
+                            <input type="text" id="club-menu-search-input" placeholder="メニュー・メモ・日付で検索..." class="flex-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium">
+                            <button type="button" id="club-export-records-btn" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold whitespace-nowrap">📤 一覧出力</button>
+                        </div>
+                        <div id="club-export-box" class="hidden p-2.5 rounded-xl bg-slate-50 border border-indigo-200 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-extrabold text-indigo-800">📋 練習メニュー＆メモ一覧テキスト</span>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" id="club-copy-export-btn" class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-extrabold">コピー</button>
+                                    <button type="button" id="club-close-export-btn" class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">✕</button>
+                                </div>
+                            </div>
+                            <textarea id="club-export-textarea" rows="6" class="w-full p-2 rounded-lg border border-slate-200 bg-white font-mono text-[11px] leading-relaxed"></textarea>
+                        </div>
+                        <div id="club-menus-list" class="space-y-2 max-h-[280px] overflow-y-auto pr-0.5"></div>
+                    </div>
+
+                    <!-- タブC：今後の予定 -->
+                    <div id="club-upcoming-panel" class="hidden mt-2.5">
+                        <div id="club-upcoming-list" class="space-y-2 max-h-[280px] overflow-y-auto pr-0.5"></div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -770,6 +844,50 @@
         </div>
     </div>
 
+    <!-- ========================================================= -->
+    <!-- モーダル8：練習メニュー詳細・画像閲覧＆編集 -->
+    <!-- ========================================================= -->
+    <div id="club-dict-detail-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 shadow-xl border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <h3 id="club-dict-modal-title" class="text-base font-extrabold text-slate-900">📋 練習メニュー詳細</h3>
+                <button type="button" id="close-club-dict-modal-btn" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+            </div>
+            <div class="space-y-2.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">練習名</label>
+                    <input type="text" id="club-dict-modal-name" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-extrabold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">詳細・やり方・意識するポイント</label>
+                    <textarea id="club-dict-modal-detail" rows="4" placeholder="手順・人数・コート配置・意識するポイントなどを記入..." class="w-full p-2.5 rounded-xl border border-slate-200 text-xs leading-relaxed"></textarea>
+                </div>
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-600">📷 参考画像</span>
+                        <div class="flex items-center gap-1.5">
+                            <label class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold cursor-pointer">
+                                画像を選択 / 変更
+                                <input type="file" id="club-dict-modal-img-input" accept="image/*" class="hidden">
+                            </label>
+                            <button type="button" id="club-dict-modal-img-clear" class="hidden px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold">画像削除</button>
+                        </div>
+                    </div>
+                    <div id="club-dict-modal-img-preview-wrap" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-2 text-center">
+                        <img id="club-dict-modal-img-preview" alt="練習メニュー画像" class="max-h-56 mx-auto rounded-lg object-contain">
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+                <button type="button" id="club-dict-modal-insert-btn" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">＋ 今日のメニューへ名前を挿入</button>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="cancel-club-dict-modal-btn" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">閉じる</button>
+                    <button type="button" id="save-club-dict-modal-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">保存する</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -793,6 +911,7 @@
             schoolBreaks: 'school_planner_school_breaks_v1',
             subjectOrder: 'school_planner_subject_order_v1',
             clubEvents: 'school_planner_club_events_v1',
+            clubNotesData: 'school_planner_club_notes_v1',
             freeMemos: 'school_planner_free_memos_v1',
             syncConfig: 'school_planner_sync_config_v1'
         };
@@ -840,6 +959,14 @@
         let schoolBreaks = [];
         let subjectOrder = [];
         let clubEvents = [];
+        let clubNotesData = {
+            goals: [],
+            categories: [
+                { id: 'cat_spike', name: 'スパイク', items: ['棒を使ったスイング', '打ち込み'] },
+                { id: 'cat_receive', name: 'レシーブ', items: ['強打レシーブ', '3人レシーブ'] }
+            ],
+            daily: {}
+        };
         let freeMemos = { byDate: {} };
         let syncConfig = { roomId: '', firebaseConfigStr: '' };
 
@@ -858,7 +985,8 @@
         let forceShowPeriod7Dates = new Set();
         let clubYear = now.getFullYear();
         let clubMonth = now.getMonth();
-        let clubSideTab = 'upcoming';
+        let clubSelectedDateStr = todayStr;
+        let clubSideTab = 'dict';
 
         let currentView = 'calendar';
         let taskScope = 'active';
@@ -1059,6 +1187,18 @@
                 const rawClub = localStorage.getItem(STORAGE_KEYS.clubEvents);
                 if (rawClub) clubEvents = JSON.parse(rawClub);
 
+                const rawClubNotes = localStorage.getItem(STORAGE_KEYS.clubNotesData);
+                if (rawClubNotes) {
+                    const parsedCn = JSON.parse(rawClubNotes);
+                    if (parsedCn && typeof parsedCn === 'object') {
+                        clubNotesData = {
+                            goals: Array.isArray(parsedCn.goals) ? parsedCn.goals : [],
+                            categories: Array.isArray(parsedCn.categories) ? parsedCn.categories : clubNotesData.categories,
+                            daily: (parsedCn.daily && typeof parsedCn.daily === 'object') ? parsedCn.daily : {}
+                        };
+                    }
+                }
+
                 const rawMemos = localStorage.getItem(STORAGE_KEYS.freeMemos);
                 if (rawMemos) freeMemos = JSON.parse(rawMemos);
 
@@ -1090,6 +1230,7 @@
                 localStorage.setItem(STORAGE_KEYS.schoolBreaks, JSON.stringify(schoolBreaks));
                 localStorage.setItem(STORAGE_KEYS.subjectOrder, JSON.stringify(subjectOrder));
                 localStorage.setItem(STORAGE_KEYS.clubEvents, JSON.stringify(clubEvents));
+                localStorage.setItem(STORAGE_KEYS.clubNotesData, JSON.stringify(clubNotesData));
                 localStorage.setItem(STORAGE_KEYS.freeMemos, JSON.stringify(freeMemos));
                 localStorage.setItem(STORAGE_KEYS.syncConfig, JSON.stringify(syncConfig));
             } catch (e) {
@@ -1117,7 +1258,7 @@
             return JSON.stringify({
                 items, projects, timetable, timetableOverrides,
                 dayScheduleModes, customPeriodTimes, periodTimes,
-                lessonNotes, lessonColors, lessonPlans, customLessonCards, schoolBreaks, subjectOrder, clubEvents, freeMemos
+                lessonNotes, lessonColors, lessonPlans, customLessonCards, schoolBreaks, subjectOrder, clubEvents, clubNotesData, freeMemos
             });
         }
 
@@ -1139,6 +1280,7 @@
                 if (Array.isArray(d.schoolBreaks)) schoolBreaks = d.schoolBreaks;
                 if (Array.isArray(d.subjectOrder)) subjectOrder = d.subjectOrder;
                 if (Array.isArray(d.clubEvents)) clubEvents = d.clubEvents;
+                if (d.clubNotesData && typeof d.clubNotesData === 'object') clubNotesData = d.clubNotesData;
                 if (d.freeMemos) freeMemos = d.freeMemos;
                 saveAllState(false);
                 renderAll();
@@ -2028,6 +2170,297 @@
             off: { label: 'OFF', cls: 'bg-slate-200 text-slate-700 border-slate-300' }
         };
 
+        function getClubDailyRecord(dateStr) {
+            if (!clubNotesData.daily) clubNotesData.daily = {};
+            const existingDaily = clubNotesData.daily[dateStr];
+            const evWithMenu = clubEvents.find(c => c.date === dateStr && (c.menu || '').trim());
+            if (!existingDaily) {
+                clubNotesData.daily[dateStr] = {
+                    menu: evWithMenu ? evWithMenu.menu : '',
+                    memo: ''
+                };
+            } else if (!existingDaily.menu && evWithMenu) {
+                existingDaily.menu = evWithMenu.menu;
+            }
+            return clubNotesData.daily[dateStr];
+        }
+
+        function renderClubGoals() {
+            const listEl = document.getElementById('club-goals-list');
+            const badgeEl = document.getElementById('club-goals-count-badge');
+            if (!listEl) return;
+            const goals = Array.isArray(clubNotesData.goals) ? clubNotesData.goals : [];
+            const activeCount = goals.filter(g => !g.done).length;
+            if (badgeEl) badgeEl.textContent = `未完了 ${activeCount}件`;
+
+            if (goals.length === 0) {
+                listEl.innerHTML = `<p class="text-[11px] text-slate-400 py-2 text-center">チーム全体の課題ややりたい練習を追加できます</p>`;
+                return;
+            }
+
+            const sorted = [...goals].sort((a, b) => Number(!!a.done) - Number(!!b.done));
+            listEl.innerHTML = '';
+            sorted.forEach(g => {
+                const row = document.createElement('div');
+                row.className = `flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border transition-all ${
+                    g.done ? 'bg-slate-50/60 border-slate-100 opacity-45' : 'bg-amber-50/40 border-amber-200/70'
+                }`;
+                row.innerHTML = `
+                    <label class="flex items-center gap-1.5 flex-1 min-w-0 cursor-pointer">
+                        <input type="checkbox" ${g.done ? 'checked' : ''} class="club-goal-cb rounded text-amber-600 cursor-pointer">
+                        <span class="text-xs font-bold text-slate-800 truncate ${g.done ? 'line-through text-slate-400' : ''}">${g.text}</span>
+                    </label>
+                    <button type="button" class="club-goal-del text-[10px] font-bold text-slate-400 hover:text-rose-600 px-1">✕</button>
+                `;
+                row.querySelector('.club-goal-cb').addEventListener('change', (e) => {
+                    g.done = e.target.checked;
+                    saveAllState();
+                    renderClubGoals();
+                });
+                row.querySelector('.club-goal-del').addEventListener('click', () => {
+                    clubNotesData.goals = clubNotesData.goals.filter(x => x.id !== g.id);
+                    saveAllState();
+                    renderClubGoals();
+                });
+                listEl.appendChild(row);
+            });
+        }
+
+        function renderClubSelectedDayPanel() {
+            const [y, m, d] = clubSelectedDateStr.split('-').map(Number);
+            const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+            const dow = new Date(y, m - 1, d).getDay();
+            const titleEl = document.getElementById('club-selected-date-title');
+            if (titleEl) titleEl.textContent = `${m}月${d}日(${dowNames[dow]})`;
+
+            const dayClubs = clubEvents.filter(c => c.date === clubSelectedDateStr);
+            const sumEl = document.getElementById('club-selected-event-summary');
+            if (sumEl) {
+                if (dayClubs.length === 0) {
+                    sumEl.innerHTML = `<span class="text-slate-400">この日の予定は未登録です（「📅 予定・時間編集」から追加可能）</span>`;
+                } else {
+                    sumEl.innerHTML = dayClubs.map(c => {
+                        const st = CLUB_CAT_STYLES[c.category] || CLUB_CAT_STYLES.practice;
+                        return `<div class="flex flex-wrap items-center gap-1.5">
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border ${st.cls}">${st.label}</span>
+                            <span class="font-extrabold text-slate-800">${c.title}</span>
+                            ${c.time ? `<span class="text-slate-600">🕒${c.time}</span>` : ''}
+                            ${c.place ? `<span class="text-slate-600">📍${c.place}</span>` : ''}
+                        </div>`;
+                    }).join('');
+                }
+            }
+
+            const rec = getClubDailyRecord(clubSelectedDateStr);
+            const menuTa = document.getElementById('club-day-menu-textarea');
+            const memoTa = document.getElementById('club-day-memo-textarea');
+            if (menuTa) menuTa.value = rec.menu || '';
+            if (memoTa) memoTa.value = rec.memo || '';
+        }
+
+        function renderClubCategoryDict() {
+            const listEl = document.getElementById('club-dict-list');
+            if (!listEl) return;
+            const cats = Array.isArray(clubNotesData.categories) ? clubNotesData.categories : [];
+            if (cats.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">項目名（例：スパイク）と練習名を入力して「登録」を押してください。</p>`;
+                return;
+            }
+            listEl.innerHTML = '';
+            cats.forEach(cat => {
+                const box = document.createElement('div');
+                box.className = 'p-2 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5';
+                const itemsHtml = (cat.items || []).map((entry, idx) => {
+                    const itemObj = typeof entry === 'string' ? { name: entry, detail: '', image: '' } : entry;
+                    const hasDetail = !!(itemObj.detail && itemObj.detail.trim());
+                    const hasImg = !!(itemObj.image && itemObj.image.trim());
+                    return `
+                    <div class="flex items-center justify-between gap-1 bg-white px-2 py-1 rounded-lg border border-slate-200/80 text-xs">
+                        <div data-cat-id="${cat.id}" data-item-idx="${idx}" class="open-dict-detail-trigger flex items-center gap-1 flex-1 min-w-0 cursor-pointer hover:text-indigo-700">
+                            <span class="text-slate-800 font-bold truncate">・${itemObj.name}</span>
+                            ${hasDetail ? '<span class="px-1 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-extrabold shrink-0">詳細</span>' : ''}
+                            ${hasImg ? '<span class="px-1 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[9px] font-extrabold shrink-0">📷</span>' : ''}
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" data-cat-id="${cat.id}" data-item-idx="${idx}" class="open-dict-detail-btn px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 text-[10px] font-bold" title="詳細・画像を見る">詳細</button>
+                            <button type="button" data-cat-id="${cat.id}" data-item-idx="${idx}" class="insert-dict-item-btn px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold" title="今日の練習メニューに名前を挿入">＋挿入</button>
+                            <button type="button" data-cat-id="${cat.id}" data-item-idx="${idx}" class="del-dict-item-btn text-[10px] text-slate-400 hover:text-rose-600 px-1">✕</button>
+                        </div>
+                    </div>
+                `;
+                }).join('');
+
+                box.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-indigo-800">【${cat.name}】</span>
+                        <div class="flex items-center gap-1">
+                            <button type="button" data-cat-id="${cat.id}" class="insert-dict-cat-btn px-2 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-extrabold">項目ごと挿入</button>
+                            <button type="button" data-cat-id="${cat.id}" class="del-dict-cat-btn text-[10px] text-slate-400 hover:text-rose-600 px-1" title="項目を削除">削除</button>
+                        </div>
+                    </div>
+                    <div class="space-y-1">${itemsHtml}</div>
+                `;
+                listEl.appendChild(box);
+            });
+
+            listEl.querySelectorAll('.open-dict-detail-trigger, .open-dict-detail-btn').forEach(el => {
+                el.addEventListener('click', () => {
+                    openClubDictDetailModal(el.dataset.catId, Number(el.dataset.itemIdx));
+                });
+            });
+
+            listEl.querySelectorAll('.insert-dict-item-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const cat = clubNotesData.categories.find(c => c.id === btn.dataset.catId);
+                    const rawEntry = cat?.items?.[Number(btn.dataset.itemIdx)];
+                    const itemName = typeof rawEntry === 'string' ? rawEntry : rawEntry?.name;
+                    if (!cat || !itemName) return;
+                    insertGroupedMenuIntoSelectedDay(cat.name, [itemName]);
+                });
+            });
+
+            listEl.querySelectorAll('.insert-dict-cat-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const cat = clubNotesData.categories.find(c => c.id === btn.dataset.catId);
+                    if (!cat) return;
+                    const names = (cat.items || []).map(x => typeof x === 'string' ? x : x.name).filter(Boolean);
+                    insertGroupedMenuIntoSelectedDay(cat.name, names);
+                });
+            });
+
+            listEl.querySelectorAll('.del-dict-item-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const cat = clubNotesData.categories.find(c => c.id === btn.dataset.catId);
+                    if (!cat) return;
+                    cat.items.splice(Number(btn.dataset.itemIdx), 1);
+                    if (cat.items.length === 0) {
+                        clubNotesData.categories = clubNotesData.categories.filter(c => c.id !== cat.id);
+                    }
+                    saveAllState();
+                    renderClubCategoryDict();
+                });
+            });
+
+            listEl.querySelectorAll('.del-dict-cat-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    clubNotesData.categories = clubNotesData.categories.filter(c => c.id !== btn.dataset.catId);
+                    saveAllState();
+                    renderClubCategoryDict();
+                });
+            });
+        }
+
+        function compressImageFileToDataUrl(file, maxSide = 720, quality = 0.72) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxSide || h > maxSide) {
+                            if (w >= h) {
+                                h = Math.round((h * maxSide) / w);
+                                w = maxSide;
+                            } else {
+                                w = Math.round((w * maxSide) / h);
+                                h = maxSide;
+                            }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = reject;
+                    img.src = reader.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        let pendingDictNewImageData = '';
+        let editingDictRef = { catId: '', itemIdx: -1, imageData: '' };
+
+        function openClubDictDetailModal(catId, itemIdx) {
+            const cat = clubNotesData.categories.find(c => c.id === catId);
+            if (!cat || !cat.items || !cat.items[itemIdx]) return;
+            const raw = cat.items[itemIdx];
+            const itemObj = typeof raw === 'string' ? { name: raw, detail: '', image: '' } : raw;
+            cat.items[itemIdx] = itemObj;
+
+            editingDictRef = { catId, itemIdx, imageData: itemObj.image || '' };
+            document.getElementById('club-dict-modal-title').textContent = `【${cat.name}】練習メニュー詳細`;
+            document.getElementById('club-dict-modal-name').value = itemObj.name || '';
+            document.getElementById('club-dict-modal-detail').value = itemObj.detail || '';
+
+            const wrap = document.getElementById('club-dict-modal-img-preview-wrap');
+            const imgEl = document.getElementById('club-dict-modal-img-preview');
+            const clearBtn = document.getElementById('club-dict-modal-img-clear');
+            if (itemObj.image) {
+                imgEl.src = itemObj.image;
+                wrap.classList.remove('hidden');
+                clearBtn.classList.remove('hidden');
+            } else {
+                imgEl.src = '';
+                wrap.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+            }
+            document.getElementById('club-dict-detail-modal').classList.remove('hidden');
+        }
+
+        function insertMenuIntoSelectedDay(snippet) {
+            const rec = getClubDailyRecord(clubSelectedDateStr);
+            rec.menu = rec.menu ? `${rec.menu.trim()}\n${snippet}` : snippet;
+            const ev = clubEvents.find(c => c.date === clubSelectedDateStr);
+            if (ev) ev.menu = rec.menu;
+            saveAllState();
+            renderClubSelectedDayPanel();
+            renderClubView();
+            showToast('選択日の練習メニューに挿入しました');
+        }
+
+        function insertGroupedMenuIntoSelectedDay(catName, itemNames) {
+            if (!catName || !Array.isArray(itemNames) || itemNames.length === 0) return;
+            const rec = getClubDailyRecord(clubSelectedDateStr);
+            const currentText = (rec.menu || '').trim();
+            const headerTag = `【${catName}】`;
+
+            if (!currentText) {
+                rec.menu = [headerTag, ...itemNames.map(n => `・${n}`)].join('\n');
+            } else {
+                const lines = currentText.split('\n');
+                const headerIdx = lines.findIndex(line => line.trim() === headerTag);
+                if (headerIdx >= 0) {
+                    let endIdx = headerIdx + 1;
+                    while (endIdx < lines.length && !/^【.+】$/.test(lines[endIdx].trim())) {
+                        endIdx++;
+                    }
+                    const existingSectionLines = lines.slice(headerIdx + 1, endIdx).map(l => l.trim());
+                    const toInsert = itemNames
+                        .map(n => `・${n}`)
+                        .filter(bullet => !existingSectionLines.includes(bullet));
+                    if (toInsert.length > 0) {
+                        lines.splice(endIdx, 0, ...toInsert);
+                    }
+                    rec.menu = lines.join('\n').trim();
+                } else {
+                    const newBlock = [headerTag, ...itemNames.map(n => `・${n}`)].join('\n');
+                    rec.menu = `${currentText}\n${newBlock}`;
+                }
+            }
+
+            const ev = clubEvents.find(c => c.date === clubSelectedDateStr);
+            if (ev) ev.menu = rec.menu;
+            saveAllState();
+            renderClubSelectedDayPanel();
+            renderClubView();
+            showToast(`【${catName}】にまとめて挿入しました`);
+        }
+
         function renderClubView() {
             document.getElementById('club-month-title').textContent = `${clubYear}年 ${clubMonth + 1}月`;
             const grid = document.getElementById('club-calendar-grid');
@@ -2050,8 +2483,13 @@
                 const dow = dt.getDay();
                 const holiday = getJapaneseHolidayName(dateStr);
                 const isToday = dateStr === todayStr;
+                const isSelected = dateStr === clubSelectedDateStr;
 
                 const dayClubs = clubEvents.filter(c => c.date === dateStr);
+                const dailyRec = (clubNotesData.daily && clubNotesData.daily[dateStr]) ? clubNotesData.daily[dateStr] : null;
+                const hasMenu = !!(dailyRec?.menu?.trim() || dayClubs.some(c => (c.menu || '').trim()));
+                const hasMemo = !!(dailyRec?.memo?.trim());
+
                 const overlayMode = document.getElementById('club-overlay-filter-select')?.value || 'student';
                 const clubProjIds = projects.filter(p => p.name.includes('部活')).map(p => p.id);
                 const overlayItems = items.filter(it => {
@@ -2067,6 +2505,7 @@
 
                 const cell = document.createElement('div');
                 cell.className = `calendar-cell p-1.5 rounded-xl border cursor-pointer flex flex-col justify-between ${
+                    isSelected ? 'border-emerald-500 ring-2 ring-emerald-200 bg-emerald-50/30' :
                     (holiday || dow === 0) ? 'bg-rose-50/25 border-slate-200 hover:border-indigo-300' :
                     dow === 6 ? 'bg-sky-50/25 border-slate-200 hover:border-indigo-300' :
                     'bg-white border-slate-200 hover:border-indigo-300'
@@ -2079,10 +2518,17 @@
                         <div data-club-id="${c.id}" class="club-cell-badge px-1.5 py-0.5 rounded border text-[10px] font-bold ${st.cls} leading-tight">
                             <div class="truncate">${c.time ? `${c.time} ` : ''}${c.title}</div>
                             ${c.place ? `<div class="text-[9px] opacity-80 truncate">📍${c.place}</div>` : ''}
-                            ${c.menu ? `<div class="text-[9px] text-emerald-900 font-extrabold truncate">📋メニューあり</div>` : ''}
                         </div>
                     `;
                 });
+
+                let noteBadgesHtml = '';
+                if (hasMenu || hasMemo) {
+                    noteBadgesHtml = `<div class="flex flex-wrap gap-0.5">
+                        ${hasMenu ? '<span class="px-1 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold">📋メニュー</span>' : ''}
+                        ${hasMemo ? '<span class="px-1 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold">📝メモ</span>' : ''}
+                    </div>`;
+                }
 
                 let studentHtml = '';
                 overlayItems.forEach(se => {
@@ -2095,21 +2541,25 @@
                         <span class="text-xs font-extrabold ${isToday ? 'w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center' : (holiday || dow === 0) ? 'text-rose-600' : dow === 6 ? 'text-sky-600' : 'text-slate-700'}">${d}</span>
                         ${holiday ? `<span class="text-[9px] font-bold text-rose-500 truncate">${holiday}</span>` : ''}
                     </div>
-                    <div class="mt-1 space-y-0.5">${clubHtml}${studentHtml}</div>
+                    <div class="mt-1 space-y-0.5">${clubHtml}${noteBadgesHtml}${studentHtml}</div>
                 `;
 
                 cell.addEventListener('click', (e) => {
+                    clubSelectedDateStr = dateStr;
                     const badge = e.target.closest('.club-cell-badge');
                     if (badge) {
                         const target = clubEvents.find(x => x.id === badge.dataset.clubId);
                         if (target) openClubModal(target);
-                    } else {
-                        openClubModal(null, dateStr);
                     }
+                    renderClubView();
                 });
 
                 grid.appendChild(cell);
             }
+
+            renderClubGoals();
+            renderClubSelectedDayPanel();
+            renderClubCategoryDict();
 
             // 直近の練習・大会リスト
             const listContainer = document.getElementById('club-upcoming-list');
@@ -2132,7 +2582,6 @@
                         </div>
                         <div class="text-xs font-extrabold text-slate-900">${c.title}</div>
                         <div class="text-[11px] text-slate-600">${c.time ? `🕒 ${c.time}` : ''} ${c.place ? `📍 ${c.place}` : ''}</div>
-                        ${c.menu ? `<div class="p-1.5 rounded-lg bg-emerald-50/80 border border-emerald-200 text-[11px] text-emerald-950 whitespace-pre-wrap"><span class="font-extrabold text-emerald-800">📋 練習メニュー:</span>\n${c.menu}</div>` : ''}
                         ${c.memo ? `<p class="text-[11px] text-slate-500">${c.memo}</p>` : ''}
                     `;
                     row.addEventListener('click', () => openClubModal(c));
@@ -2140,8 +2589,37 @@
                 });
             }
 
-            // 練習メニュー記録一覧
+            // 練習メニュー・メモ記録一覧
             renderClubMenusList();
+        }
+
+        function getAllClubRecordedEntries() {
+            const dateSet = new Set();
+            if (clubNotesData.daily) {
+                Object.keys(clubNotesData.daily).forEach(d => dateSet.add(d));
+            }
+            clubEvents.forEach(c => {
+                if ((c.menu || '').trim() || (c.memo || '').trim()) dateSet.add(c.date);
+            });
+
+            const entries = [];
+            dateSet.forEach(dateStr => {
+                if (!isDateInSelectedAcademicYear(dateStr)) return;
+                const dRec = (clubNotesData.daily && clubNotesData.daily[dateStr]) ? clubNotesData.daily[dateStr] : { menu: '', memo: '' };
+                const evs = clubEvents.filter(c => c.date === dateStr);
+                const menuText = (dRec.menu || evs.find(e => (e.menu || '').trim())?.menu || '').trim();
+                const memoText = (dRec.memo || '').trim();
+                const eventMemo = evs.map(e => e.memo).filter(Boolean).join(' / ');
+                if (!menuText && !memoText) return;
+                entries.push({
+                    date: dateStr,
+                    events: evs,
+                    menu: menuText,
+                    memo: memoText,
+                    eventMemo
+                });
+            });
+            return entries.sort((a, b) => b.date.localeCompare(a.date));
         }
 
         function renderClubMenusList() {
@@ -2150,48 +2628,49 @@
             const keyword = (document.getElementById('club-menu-search-input')?.value || '').trim().toLowerCase();
             const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
 
-            const menuEvents = clubEvents
-                .filter(c => (c.menu && c.menu.trim()) && isDateInSelectedAcademicYear(c.date))
-                .filter(c => {
-                    if (!keyword) return true;
-                    return (c.menu || '').toLowerCase().includes(keyword) ||
-                        (c.title || '').toLowerCase().includes(keyword) ||
-                        (c.date || '').includes(keyword) ||
-                        (c.memo || '').toLowerCase().includes(keyword);
-                })
-                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            const entries = getAllClubRecordedEntries().filter(ent => {
+                if (!keyword) return true;
+                return ent.date.includes(keyword) ||
+                    ent.menu.toLowerCase().includes(keyword) ||
+                    ent.memo.toLowerCase().includes(keyword) ||
+                    ent.events.some(e => (e.title || '').toLowerCase().includes(keyword));
+            });
 
-            if (menuEvents.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">${keyword ? '検索に一致するメニュー記録はありません' : 'まだ練習メニューの記録がありません。<br>カレンダーの日付や「＋ 記録」から入力できます。'}</p>`;
+            if (entries.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">${keyword ? '検索に一致する記録はありません' : 'まだ練習メニューやメモの記録がありません。'}</p>`;
                 return;
             }
 
             container.innerHTML = '';
-            menuEvents.forEach(c => {
-                const st = CLUB_CAT_STYLES[c.category] || CLUB_CAT_STYLES.practice;
-                const [y, m, d] = c.date.split('-').map(Number);
+            entries.forEach(ent => {
+                const [y, m, d] = ent.date.split('-').map(Number);
                 const dow = new Date(y, m - 1, d).getDay();
+                const firstEv = ent.events[0];
+                const st = firstEv ? (CLUB_CAT_STYLES[firstEv.category] || CLUB_CAT_STYLES.practice) : null;
                 const row = document.createElement('div');
-                row.className = 'p-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/25 hover:bg-white cursor-pointer space-y-1.5 transition-all';
+                row.className = 'p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white cursor-pointer space-y-1.5 transition-all';
                 row.innerHTML = `
                     <div class="flex items-center justify-between gap-1">
                         <div class="flex items-center gap-1.5">
-                            <span class="text-xs font-black text-slate-800">${c.date} (${dowNames[dow]})</span>
-                            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border ${st.cls}">${st.label}</span>
+                            <span class="text-xs font-black text-slate-800">${ent.date} (${dowNames[dow]})</span>
+                            ${st ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border ${st.cls}">${st.label}</span>` : ''}
                         </div>
-                        <span class="text-[10px] font-bold text-slate-500">${c.time || ''}</span>
+                        <span class="text-[10px] font-bold text-slate-500">${firstEv?.title || ''}</span>
                     </div>
-                    <div class="text-xs font-extrabold text-slate-800">${c.title} ${c.place ? `<span class="text-[11px] font-normal text-slate-500">@${c.place}</span>` : ''}</div>
-                    <div class="p-2 rounded-lg bg-white border border-emerald-200/90 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">${c.menu}</div>
-                    ${c.memo ? `<div class="text-[11px] text-slate-500">📝 ${c.memo}</div>` : ''}
+                    ${ent.menu ? `<div class="p-2 rounded-lg bg-emerald-50/60 border border-emerald-200/80 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed"><span class="text-[10px] font-extrabold text-emerald-800 block mb-0.5">📋 練習メニュー</span>${ent.menu}</div>` : ''}
+                    ${ent.memo ? `<div class="p-2 rounded-lg bg-amber-50/50 border border-amber-200/80 text-xs text-slate-700 whitespace-pre-wrap leading-relaxed"><span class="text-[10px] font-extrabold text-amber-800 block mb-0.5">📝 メモ・振り返り</span>${ent.memo}</div>` : ''}
                 `;
-                row.addEventListener('click', () => openClubModal(c));
+                row.addEventListener('click', () => {
+                    clubSelectedDateStr = ent.date;
+                    renderClubView();
+                });
                 container.appendChild(row);
             });
         }
         function openClubModal(clubItem = null, defaultDate = null) {
             const modal = document.getElementById('club-modal');
             if (clubItem) {
+                const dRec = getClubDailyRecord(clubItem.date);
                 document.getElementById('club-modal-title').textContent = '🏆 部活予定・練習メニューの編集';
                 document.getElementById('club-id-input').value = clubItem.id;
                 document.getElementById('club-date-input').value = clubItem.date;
@@ -2199,19 +2678,21 @@
                 document.getElementById('club-title-input').value = clubItem.title || '';
                 document.getElementById('club-time-input').value = clubItem.time || '';
                 document.getElementById('club-place-input').value = clubItem.place || '';
-                document.getElementById('club-menu-input').value = clubItem.menu || '';
+                document.getElementById('club-menu-input').value = dRec.menu || clubItem.menu || '';
                 document.getElementById('club-memo-input').value = clubItem.memo || '';
                 document.getElementById('club-sync-main-input').checked = !!clubItem.syncToMain;
                 document.getElementById('delete-club-btn').classList.remove('hidden');
             } else {
+                const targetD = defaultDate || clubSelectedDateStr || selectedDateStr;
+                const dRec = getClubDailyRecord(targetD);
                 document.getElementById('club-modal-title').textContent = '🏆 部活予定・練習メニューの追加';
                 document.getElementById('club-id-input').value = '';
-                document.getElementById('club-date-input').value = defaultDate || selectedDateStr;
+                document.getElementById('club-date-input').value = targetD;
                 document.getElementById('club-category-input').value = 'practice';
                 document.getElementById('club-title-input').value = '通常練習';
                 document.getElementById('club-time-input').value = '16:00-18:00';
                 document.getElementById('club-place-input').value = '体育館';
-                document.getElementById('club-menu-input').value = '';
+                document.getElementById('club-menu-input').value = dRec.menu || '';
                 document.getElementById('club-memo-input').value = '';
                 document.getElementById('club-sync-main-input').checked = false;
                 document.getElementById('delete-club-btn').classList.add('hidden');
@@ -2683,7 +3164,160 @@
         // 部活重ね表示コントロール
         document.getElementById('club-overlay-filter-select').addEventListener('change', renderClubView);
 
-        // 部活右パネルタブ切替＆メニュー検索
+        // 共通課題・やりたい練習リスト操作
+        document.getElementById('club-add-goal-btn').addEventListener('click', () => {
+            const inp = document.getElementById('club-new-goal-input');
+            const text = inp.value.trim();
+            if (!text) return;
+            if (!Array.isArray(clubNotesData.goals)) clubNotesData.goals = [];
+            clubNotesData.goals.unshift({ id: `goal_${Date.now()}`, text, done: false });
+            inp.value = '';
+            saveAllState();
+            renderClubGoals();
+        });
+        document.getElementById('club-new-goal-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                document.getElementById('club-add-goal-btn').click();
+            }
+        });
+
+        // 選択日の練習メニュー・メモ自動保存＆予定編集ボタン
+        document.getElementById('club-day-menu-textarea').addEventListener('input', (e) => {
+            const rec = getClubDailyRecord(clubSelectedDateStr);
+            rec.menu = e.target.value;
+            const ev = clubEvents.find(c => c.date === clubSelectedDateStr);
+            if (ev) ev.menu = e.target.value;
+            saveAllState();
+            renderClubMenusList();
+        });
+        document.getElementById('club-day-memo-textarea').addEventListener('input', (e) => {
+            const rec = getClubDailyRecord(clubSelectedDateStr);
+            rec.memo = e.target.value;
+            saveAllState();
+            renderClubMenusList();
+        });
+        document.getElementById('club-edit-selected-event-btn').addEventListener('click', () => {
+            const existing = clubEvents.find(c => c.date === clubSelectedDateStr);
+            if (existing) {
+                openClubModal(existing);
+            } else {
+                openClubModal(null, clubSelectedDateStr);
+            }
+        });
+        document.getElementById('club-jump-dict-btn').addEventListener('click', () => {
+            const dictTabBtn = document.querySelector('.club-side-tab-btn[data-club-tab="dict"]');
+            if (dictTabBtn) dictTabBtn.click();
+            document.getElementById('club-dict-cat-input')?.focus();
+        });
+
+        // 項目別練習メニュー辞書登録
+        document.getElementById('club-dict-image-input').addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+                pendingDictNewImageData = await compressImageFileToDataUrl(file);
+                document.getElementById('club-dict-image-status').textContent = `📷 ${file.name} 選択済`;
+            } catch (err) {
+                console.error(err);
+                showToast('画像の読み込みに失敗しました');
+            }
+        });
+
+        document.getElementById('club-dict-add-btn').addEventListener('click', () => {
+            const catName = document.getElementById('club-dict-cat-input').value.trim();
+            const itemName = document.getElementById('club-dict-item-input').value.trim();
+            const detailText = document.getElementById('club-dict-detail-input').value.trim();
+            if (!catName || !itemName) {
+                showToast('項目名と練習名の両方を入力してください');
+                return;
+            }
+            if (!Array.isArray(clubNotesData.categories)) clubNotesData.categories = [];
+            let targetCat = clubNotesData.categories.find(c => c.name === catName);
+            if (!targetCat) {
+                targetCat = { id: `cat_${Date.now()}`, name: catName, items: [] };
+                clubNotesData.categories.push(targetCat);
+            }
+            const existIdx = targetCat.items.findIndex(x => (typeof x === 'string' ? x : x.name) === itemName);
+            const newItemObj = {
+                name: itemName,
+                detail: detailText,
+                image: pendingDictNewImageData || ''
+            };
+            if (existIdx >= 0) {
+                const prev = targetCat.items[existIdx];
+                if (!newItemObj.image && typeof prev === 'object' && prev.image) {
+                    newItemObj.image = prev.image;
+                }
+                targetCat.items[existIdx] = newItemObj;
+            } else {
+                targetCat.items.push(newItemObj);
+            }
+            document.getElementById('club-dict-item-input').value = '';
+            document.getElementById('club-dict-detail-input').value = '';
+            document.getElementById('club-dict-image-input').value = '';
+            document.getElementById('club-dict-image-status').textContent = '';
+            pendingDictNewImageData = '';
+            saveAllState();
+            renderClubCategoryDict();
+            showToast(`「${catName}」に練習メニューを登録しました`);
+        });
+
+        // 練習メニュー詳細モーダル操作
+        document.getElementById('close-club-dict-modal-btn').addEventListener('click', () => {
+            document.getElementById('club-dict-detail-modal').classList.add('hidden');
+        });
+        document.getElementById('cancel-club-dict-modal-btn').addEventListener('click', () => {
+            document.getElementById('club-dict-detail-modal').classList.add('hidden');
+        });
+        document.getElementById('club-dict-modal-img-input').addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+                const dataUrl = await compressImageFileToDataUrl(file);
+                editingDictRef.imageData = dataUrl;
+                document.getElementById('club-dict-modal-img-preview').src = dataUrl;
+                document.getElementById('club-dict-modal-img-preview-wrap').classList.remove('hidden');
+                document.getElementById('club-dict-modal-img-clear').classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                showToast('画像の読み込みに失敗しました');
+            }
+        });
+        document.getElementById('club-dict-modal-img-clear').addEventListener('click', () => {
+            editingDictRef.imageData = '';
+            document.getElementById('club-dict-modal-img-preview').src = '';
+            document.getElementById('club-dict-modal-img-preview-wrap').classList.add('hidden');
+            document.getElementById('club-dict-modal-img-clear').classList.add('hidden');
+            document.getElementById('club-dict-modal-img-input').value = '';
+        });
+        document.getElementById('save-club-dict-modal-btn').addEventListener('click', () => {
+            const cat = clubNotesData.categories.find(c => c.id === editingDictRef.catId);
+            if (!cat || !cat.items[editingDictRef.itemIdx]) return;
+            const newName = document.getElementById('club-dict-modal-name').value.trim();
+            if (!newName) {
+                showToast('練習名を入力してください');
+                return;
+            }
+            cat.items[editingDictRef.itemIdx] = {
+                name: newName,
+                detail: document.getElementById('club-dict-modal-detail').value.trim(),
+                image: editingDictRef.imageData || ''
+            };
+            saveAllState();
+            renderClubCategoryDict();
+            document.getElementById('club-dict-detail-modal').classList.add('hidden');
+            showToast('練習メニューの詳細・画像を保存しました');
+        });
+        document.getElementById('club-dict-modal-insert-btn').addEventListener('click', () => {
+            const cat = clubNotesData.categories.find(c => c.id === editingDictRef.catId);
+            const nameVal = document.getElementById('club-dict-modal-name').value.trim();
+            if (!cat || !nameVal) return;
+            insertGroupedMenuIntoSelectedDay(cat.name, [nameVal]);
+            document.getElementById('club-dict-detail-modal').classList.add('hidden');
+        });
+
+        // 部活右パネルタブ切替＆一覧出力
         document.querySelectorAll('.club-side-tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 clubSideTab = btn.dataset.clubTab;
@@ -2694,22 +3328,56 @@
                 btn.classList.add('bg-white', 'text-indigo-700', 'shadow-2xs');
                 btn.classList.remove('text-slate-600');
 
-                const isMenus = clubSideTab === 'menus';
-                document.getElementById('club-upcoming-panel').classList.toggle('hidden', isMenus);
-                document.getElementById('club-menus-panel').classList.toggle('hidden', !isMenus);
-                document.getElementById('club-side-panel-title').textContent = isMenus ? '📋 練習メニュー記録一覧' : '🏆 今後の予定・試合';
-                if (isMenus) renderClubMenusList();
+                document.getElementById('club-dict-panel').classList.toggle('hidden', clubSideTab !== 'dict');
+                document.getElementById('club-menus-panel').classList.toggle('hidden', clubSideTab !== 'menus');
+                document.getElementById('club-upcoming-panel').classList.toggle('hidden', clubSideTab !== 'upcoming');
+                if (clubSideTab === 'menus') renderClubMenusList();
+                if (clubSideTab === 'dict') renderClubCategoryDict();
             });
         });
         document.getElementById('club-menu-search-input').addEventListener('input', renderClubMenusList);
-        document.getElementById('open-quick-menu-add-btn').addEventListener('click', () => {
-            const existingToday = clubEvents.find(c => c.date === todayStr);
-            if (existingToday) {
-                openClubModal(existingToday);
-            } else {
-                openClubModal(null, todayStr);
+        document.getElementById('club-export-records-btn').addEventListener('click', () => {
+            const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+            const entries = getAllClubRecordedEntries().slice().reverse();
+            const yrLabel = selectedAcademicYear === 'all' ? '全年度' : `${selectedAcademicYear}年度`;
+            const lines = [`【${yrLabel} 部活動 練習メニュー＆メモ記録一覧】`];
+
+            const activeGoals = (clubNotesData.goals || []).filter(g => !g.done);
+            if (activeGoals.length > 0) {
+                lines.push(`\n■ 現在の課題・やりたい練習`);
+                activeGoals.forEach(g => lines.push(`・${g.text}`));
             }
-            setTimeout(() => document.getElementById('club-menu-input')?.focus(), 50);
+
+            lines.push(`\n■ 日別練習メニュー・振り返り記録（計 ${entries.length}日分）`);
+            if (entries.length === 0) {
+                lines.push(`（記録がありません）`);
+            } else {
+                entries.forEach(ent => {
+                    const [y, m, d] = ent.date.split('-').map(Number);
+                    const dow = new Date(y, m - 1, d).getDay();
+                    const evTitle = ent.events.map(e => e.title).join(' / ');
+                    lines.push(`\n----------------------------------------`);
+                    lines.push(`【${ent.date} (${dowNames[dow]})】${evTitle ? ` ${evTitle}` : ''}`);
+                    if (ent.menu) {
+                        lines.push(`[練習メニュー]\n${ent.menu}`);
+                    }
+                    if (ent.memo) {
+                        lines.push(`[メモ・振り返り]\n${ent.memo}`);
+                    }
+                });
+            }
+
+            document.getElementById('club-export-textarea').value = lines.join('\n');
+            document.getElementById('club-export-box').classList.remove('hidden');
+        });
+        document.getElementById('club-copy-export-btn').addEventListener('click', () => {
+            const ta = document.getElementById('club-export-textarea');
+            ta.select();
+            document.execCommand('copy');
+            showToast('練習メニュー＆メモ一覧をコピーしました！');
+        });
+        document.getElementById('club-close-export-btn').addEventListener('click', () => {
+            document.getElementById('club-export-box').classList.add('hidden');
         });
 
         // 授業・進度の学期ボタン切替
@@ -3043,6 +3711,9 @@
             } else {
                 clubEvents.push(payload);
             }
+            const dRec = getClubDailyRecord(payload.date);
+            dRec.menu = payload.menu;
+            clubSelectedDateStr = payload.date;
 
             // メイン予定への連動
             const linkedItemId = `linked_${payload.id}`;
