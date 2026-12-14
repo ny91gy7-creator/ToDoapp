@@ -1738,20 +1738,54 @@
             else if (projSort === 'name') projEntries.sort((a, b) => a.project.name.localeCompare(b.project.name));
 
             colsContainer.innerHTML = '';
-            projEntries.forEach(({ project, items: pItems }) => {
+            projEntries.forEach(({ project, items: pItems }, visibleIdx) => {
                 const badgeCls = COLOR_BADGE_MAP[project.color] || COLOR_BADGE_MAP.indigo;
                 const col = document.createElement('div');
                 col.className = 'bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 space-y-2.5';
                 col.innerHTML = `
                     <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
-                        <div class="flex items-center gap-1.5">
-                            <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold border ${badgeCls}">${project.name}</span>
-                            <span class="text-xs font-bold text-slate-400">${pItems.length}件</span>
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold border ${badgeCls} truncate">${project.name}</span>
+                            <span class="text-xs font-bold text-slate-400 shrink-0">${pItems.length}件</span>
                         </div>
-                        <button type="button" class="board-add-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 text-xs font-extrabold">＋</button>
+                        <div class="flex items-center gap-1 shrink-0">
+                            ${projSort === 'manual' ? `
+                                <button type="button" class="board-move-left-btn px-1.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-extrabold ${visibleIdx === 0 ? 'opacity-30 pointer-events-none' : ''}" title="左へ移動">◀</button>
+                                <button type="button" class="board-move-right-btn px-1.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-extrabold ${visibleIdx === projEntries.length - 1 ? 'opacity-30 pointer-events-none' : ''}" title="右へ移動">▶</button>
+                            ` : ''}
+                            <button type="button" class="board-add-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 text-xs font-extrabold">＋</button>
+                        </div>
                     </div>
                     <div class="board-items-list space-y-2 max-h-[460px] overflow-y-auto"></div>
                 `;
+                const leftBtn = col.querySelector('.board-move-left-btn');
+                if (leftBtn) {
+                    leftBtn.addEventListener('click', () => {
+                        if (visibleIdx <= 0) return;
+                        const targetProj = projEntries[visibleIdx - 1].project;
+                        const idxA = projects.findIndex(p => p.id === project.id);
+                        const idxB = projects.findIndex(p => p.id === targetProj.id);
+                        if (idxA >= 0 && idxB >= 0) {
+                            [projects[idxA], projects[idxB]] = [projects[idxB], projects[idxA]];
+                            saveAllState();
+                            renderBoardView();
+                        }
+                    });
+                }
+                const rightBtn = col.querySelector('.board-move-right-btn');
+                if (rightBtn) {
+                    rightBtn.addEventListener('click', () => {
+                        if (visibleIdx >= projEntries.length - 1) return;
+                        const targetProj = projEntries[visibleIdx + 1].project;
+                        const idxA = projects.findIndex(p => p.id === project.id);
+                        const idxB = projects.findIndex(p => p.id === targetProj.id);
+                        if (idxA >= 0 && idxB >= 0) {
+                            [projects[idxA], projects[idxB]] = [projects[idxB], projects[idxA]];
+                            saveAllState();
+                            renderBoardView();
+                        }
+                    });
+                }
                 col.querySelector('.board-add-btn').addEventListener('click', () => openItemModal(null, project.id));
 
                 const listEl = col.querySelector('.board-items-list');
@@ -1830,8 +1864,7 @@
                         } else if (!holiday && !isBreak && dow >= 1 && dow <= 5) {
                             subj = (timetable[`${dow}_${p}`] || '').trim();
                         }
-                        if (subj) {
-                            if (!subjectSessions[subj]) subjectSessions[subj] = [];
+                        if (subj && subjectSessions[subj]) {
                             subjectSessions[subj].push({
                                 key: `${dStr}_${p}`,
                                 label: `${cur.getMonth() + 1}/${cur.getDate()}(${dowNames[dow]}) ${p}限`
@@ -1862,13 +1895,18 @@
             });
 
             grid.innerHTML = '';
-            const allSubjects = Object.keys(subjectSessions);
-            if (allSubjects.length === 0) {
+            const rawSubjects = Object.keys(subjectSessions);
+            if (rawSubjects.length === 0) {
                 grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">右上の「🕒 時間割・時程」から担当授業を登録すると、ここに自動で授業回数と進度メモが表示されます。</div>`;
                 return;
             }
 
-            allSubjects.forEach(subj => {
+            // 保存済みの並び順（subjectOrder）を反映
+            if (!Array.isArray(subjectOrder)) subjectOrder = [];
+            rawSubjects.forEach(s => { if (!subjectOrder.includes(s)) subjectOrder.push(s); });
+            const allSubjects = subjectOrder.filter(s => rawSubjects.includes(s));
+
+            allSubjects.forEach((subj, subjIdx) => {
                 const sessions = subjectSessions[subj] || [];
                 const customCardObj = customLessonCards.find(c => c.title === subj);
                 const card = document.createElement('div');
@@ -1879,10 +1917,36 @@
                             <h3 class="text-sm font-black text-slate-900 truncate">${subj}</h3>
                             <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold shrink-0">計 ${sessions.length}回</span>
                         </div>
-                        ${customCardObj ? `<button type="button" class="del-custom-card-btn text-xs font-bold text-rose-500 hover:text-rose-700">削除</button>` : ''}
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" class="subj-move-left-btn px-1.5 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-extrabold ${subjIdx === 0 ? 'opacity-30 pointer-events-none' : ''}" title="左へ移動">◀</button>
+                            <button type="button" class="subj-move-right-btn px-1.5 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-extrabold ${subjIdx === allSubjects.length - 1 ? 'opacity-30 pointer-events-none' : ''}" title="右へ移動">▶</button>
+                            ${customCardObj ? `<button type="button" class="del-custom-card-btn ml-1 text-xs font-bold text-rose-500 hover:text-rose-700">削除</button>` : ''}
+                        </div>
                     </div>
                     <div class="sessions-scroll space-y-1.5 max-h-[300px] overflow-y-auto pr-0.5"></div>
                 `;
+                card.querySelector('.subj-move-left-btn').addEventListener('click', () => {
+                    if (subjIdx <= 0) return;
+                    const prevSubj = allSubjects[subjIdx - 1];
+                    const idxA = subjectOrder.indexOf(subj);
+                    const idxB = subjectOrder.indexOf(prevSubj);
+                    if (idxA >= 0 && idxB >= 0) {
+                        [subjectOrder[idxA], subjectOrder[idxB]] = [subjectOrder[idxB], subjectOrder[idxA]];
+                        saveAllState();
+                        renderLessonsView();
+                    }
+                });
+                card.querySelector('.subj-move-right-btn').addEventListener('click', () => {
+                    if (subjIdx >= allSubjects.length - 1) return;
+                    const nextSubj = allSubjects[subjIdx + 1];
+                    const idxA = subjectOrder.indexOf(subj);
+                    const idxB = subjectOrder.indexOf(nextSubj);
+                    if (idxA >= 0 && idxB >= 0) {
+                        [subjectOrder[idxA], subjectOrder[idxB]] = [subjectOrder[idxB], subjectOrder[idxA]];
+                        saveAllState();
+                        renderLessonsView();
+                    }
+                });
                 if (customCardObj) {
                     card.querySelector('.del-custom-card-btn').addEventListener('click', () => {
                         customLessonCards = customLessonCards.filter(x => x.id !== customCardObj.id);
@@ -3005,6 +3069,11 @@
             const name = document.getElementById('club-dict-modal-name').value.trim() || editingDictModalState.obj.name;
             appendMenuToSelectedClubDay(editingDictModalState.cat.name, name);
             document.getElementById('club-dict-detail-modal').classList.add('hidden');
+        });
+        document.getElementById('open-sync-modal-btn').addEventListener('click', () => {
+            document.getElementById('sync-room-id-input').value = syncConfig.roomId || '';
+            document.getElementById('sync-firebase-config-input').value = syncConfig.firebaseConfigStr || '';
+            document.getElementById('sync-modal').classList.remove('hidden');
         });
         document.getElementById('close-sync-modal-btn').addEventListener('click', () => document.getElementById('sync-modal').classList.add('hidden'));
 
