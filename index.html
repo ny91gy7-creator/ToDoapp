@@ -1724,6 +1724,8 @@
                     if (hideDone) pItems = pItems.filter(it => !it.done);
 
                     pItems.sort((a, b) => {
+                        const doneDiff = Number(!!a.done) - Number(!!b.done);
+                        if (doneDiff !== 0) return doneDiff;
                         if (itemSort === 'date_desc') return (b.date || '').localeCompare(a.date || '');
                         if (itemSort === 'task_first') return (a.type === 'task' ? -1 : 1) - (b.type === 'task' ? -1 : 1);
                         if (itemSort === 'event_first') return (a.type === 'event' ? -1 : 1) - (b.type === 'event' ? -1 : 1);
@@ -1794,10 +1796,14 @@
                 } else {
                     pItems.forEach(it => {
                         const card = document.createElement('div');
-                        card.className = 'p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white cursor-pointer space-y-1 transition-all';
+                        card.className = `p-2.5 rounded-xl border cursor-pointer space-y-1 transition-all ${
+                            it.done
+                                ? 'border-slate-100 bg-slate-50/40 opacity-65 hover:opacity-90'
+                                : 'border-slate-200 bg-slate-50/70 hover:bg-white'
+                        }`;
                         card.innerHTML = `
                             <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
-                                <span>${it.type === 'task' ? '✅ 仕事' : '📅 予定'}</span>
+                                <span>${it.done ? '☑️ 完了済' : (it.type === 'task' ? '✅ 仕事' : '📅 予定')}</span>
                                 <span>${it.date || ''} ${it.time || ''}</span>
                             </div>
                             <div class="text-xs font-extrabold text-slate-800 ${it.done ? 'line-through text-slate-400' : ''}">${it.title}</div>
