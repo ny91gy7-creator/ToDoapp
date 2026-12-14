@@ -533,15 +533,21 @@
                 </div>
             </div>
 
-            <!-- 時程（通常50分・短縮45分）設定 -->
-            <div class="pt-3 border-t border-slate-200">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <!-- 時程（通常50分・短縮45分・カスタム時程）設定 -->
+            <div class="pt-3 border-t border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <h4 class="text-sm font-extrabold text-slate-800">⏰ 時程（授業時間）設定</h4>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
                         <button type="button" id="preset-50min-btn" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200">50分標準を自動セット</button>
                         <button type="button" id="preset-45min-btn" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200">45分短縮を自動セット</button>
                     </div>
                 </div>
+                <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                    <span class="text-xs font-extrabold text-emerald-900">＋ 時程パターン追加:</span>
+                    <input type="text" id="new-schedule-preset-name" placeholder="例：冬期講座 / 考査時程 / 午前日課" class="flex-1 min-w-[180px] px-2.5 py-1 rounded-lg border border-emerald-300 bg-white text-xs font-bold">
+                    <button type="button" id="add-schedule-preset-btn" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">追加する</button>
+                </div>
+                <div id="custom-schedule-presets-container" class="space-y-3"></div>
                 <div id="period-times-setup-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2"></div>
             </div>
 
@@ -1229,7 +1235,17 @@
 
             const mode = dayScheduleModes[selectedDateStr] || 'regular';
             const modeSel = document.getElementById('day-schedule-mode-select');
-            modeSel.value = mode;
+            const customPresets = periodTimes.customPresets || {};
+            let modeOptionsHtml = `
+                <option value="regular">通常時程(50分)</option>
+                <option value="short">短縮時程(45分)</option>
+            `;
+            Object.entries(customPresets).forEach(([presetId, presetObj]) => {
+                modeOptionsHtml += `<option value="${presetId}">${presetObj.name}</option>`;
+            });
+            modeOptionsHtml += `<option value="custom">✏️ 変則時程</option>`;
+            modeSel.innerHTML = modeOptionsHtml;
+            modeSel.value = (mode === 'regular' || mode === 'short' || mode === 'custom' || customPresets[mode]) ? mode : 'regular';
 
             const container = document.getElementById('selected-date-periods-list');
             container.innerHTML = '';
@@ -1259,7 +1275,9 @@
                     ? (isPureCut ? '授業カット' : (sourceSlot ? `${sourceSlot}の授業` : (notMine ? '関係なし' : '変更')))
                     : `${dowNames[dow]}${period}`;
 
-                const ptBase = (mode === 'short') ? periodTimes.short[period] : periodTimes.regular[period];
+                const ptBase = (mode === 'short')
+                    ? periodTimes.short[period]
+                    : (customPresets[mode]?.times?.[period] || periodTimes.regular[period]);
                 const ptCustom = customPeriodTimes[`${selectedDateStr}_${period}`] || ptBase || { start: '', end: '' };
                 const timeRangeStr = (ptCustom.start || ptCustom.end) ? `${ptCustom.start || ''}-${ptCustom.end || ''}` : '';
 
@@ -2242,6 +2260,54 @@
                 tbody.appendChild(tr);
             }
 
+            if (!periodTimes.customPresets) periodTimes.customPresets = {};
+            const customContainer = document.getElementById('custom-schedule-presets-container');
+            customContainer.innerHTML = '';
+            Object.entries(periodTimes.customPresets).forEach(([presetId, presetObj]) => {
+                const wrap = document.createElement('div');
+                wrap.className = 'p-3 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-2';
+                let itemsHtml = '';
+                for (let p = 1; p <= 7; p++) {
+                    const t = (presetObj.times && presetObj.times[p]) ? presetObj.times[p] : { start: '', end: '' };
+                    itemsHtml += `
+                        <div class="p-2 rounded-lg border border-emerald-200/80 bg-white space-y-1 text-xs">
+                            <div class="font-extrabold text-emerald-900">${p}限</div>
+                            <div class="flex items-center gap-1">
+                                <input type="time" data-preset="${presetId}" data-p="${p}" data-f="start" value="${t.start || ''}" class="custom-preset-time-inp px-1 py-0.5 rounded border border-slate-300 bg-white text-[11px]">
+                                <span>〜</span>
+                                <input type="time" data-preset="${presetId}" data-p="${p}" data-f="end" value="${t.end || ''}" class="custom-preset-time-inp px-1 py-0.5 rounded border border-slate-300 bg-white text-[11px]">
+                            </div>
+                        </div>
+                    `;
+                }
+                wrap.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 flex-1">
+                            <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold">追加時程</span>
+                            <input type="text" data-preset="${presetId}" value="${(presetObj.name || '').replace(/"/g, '&quot;')}" class="custom-preset-name-inp px-2 py-1 rounded-lg border border-emerald-300 bg-white text-xs font-extrabold">
+                        </div>
+                        <button type="button" data-preset="${presetId}" class="del-schedule-preset-btn px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">削除</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">${itemsHtml}</div>
+                `;
+                customContainer.appendChild(wrap);
+            });
+
+            customContainer.querySelectorAll('.del-schedule-preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const pid = btn.dataset.preset;
+                    const pName = periodTimes.customPresets[pid]?.name || '';
+                    delete periodTimes.customPresets[pid];
+                    Object.keys(dayScheduleModes).forEach(dKey => {
+                        if (dayScheduleModes[dKey] === pid) delete dayScheduleModes[dKey];
+                    });
+                    saveAllState();
+                    openTimetableModal();
+                    renderSelectedDateTimetable();
+                    showToast(`時程パターン「${pName}」を削除しました`);
+                });
+            });
+
             const ptGrid = document.getElementById('period-times-setup-grid');
             ptGrid.innerHTML = '';
             for (let p = 1; p <= 7; p++) {
@@ -2723,6 +2789,26 @@
             showToast('45分短縮時程をセットしました');
         });
 
+        document.getElementById('add-schedule-preset-btn').addEventListener('click', () => {
+            const nameInp = document.getElementById('new-schedule-preset-name');
+            const name = nameInp.value.trim();
+            if (!name) {
+                showToast('時程パターンの名前を入力してください');
+                return;
+            }
+            if (!periodTimes.customPresets) periodTimes.customPresets = {};
+            const presetId = `preset_${Date.now()}`;
+            periodTimes.customPresets[presetId] = {
+                name,
+                times: JSON.parse(JSON.stringify(periodTimes.regular || DEFAULT_PERIOD_TIMES.regular))
+            };
+            nameInp.value = '';
+            saveAllState();
+            openTimetableModal();
+            renderSelectedDateTimetable();
+            showToast(`時程パターン「${name}」を追加しました`);
+        });
+
         document.getElementById('save-timetable-btn').addEventListener('click', () => {
             document.querySelectorAll('.tt-setup-cell').forEach(inp => {
                 timetable[`${inp.dataset.dow}_${inp.dataset.period}`] = inp.value.trim();
@@ -2734,6 +2820,24 @@
                 if (!periodTimes[mode][p]) periodTimes[mode][p] = { start: '', end: '' };
                 periodTimes[mode][p][f] = inp.value;
             });
+            if (periodTimes.customPresets) {
+                document.querySelectorAll('.custom-preset-name-inp').forEach(inp => {
+                    const pid = inp.dataset.preset;
+                    if (periodTimes.customPresets[pid] && inp.value.trim()) {
+                        periodTimes.customPresets[pid].name = inp.value.trim();
+                    }
+                });
+                document.querySelectorAll('.custom-preset-time-inp').forEach(inp => {
+                    const pid = inp.dataset.preset;
+                    const p = inp.dataset.p;
+                    const f = inp.dataset.f;
+                    if (periodTimes.customPresets[pid]) {
+                        if (!periodTimes.customPresets[pid].times) periodTimes.customPresets[pid].times = {};
+                        if (!periodTimes.customPresets[pid].times[p]) periodTimes.customPresets[pid].times[p] = { start: '', end: '' };
+                        periodTimes.customPresets[pid].times[p][f] = inp.value;
+                    }
+                });
+            }
             saveAllState();
             document.getElementById('timetable-modal').classList.add('hidden');
             renderAll();
