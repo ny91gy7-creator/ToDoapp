@@ -1647,10 +1647,12 @@
 
                 const numColor = holiday || dow === 0 ? 'text-rose-600' : dow === 6 ? 'text-sky-600' : isCurMonth ? 'text-slate-800' : 'text-slate-400';
 
-                let badgesHtml = '';
+                let ceremonyHeaderTags = '';
                 dayCeremonies.forEach(b => {
-                    badgesHtml += `<div class="px-1 py-0.2 rounded border bg-amber-100/90 text-amber-900 border-amber-300 text-[9px] font-extrabold truncate">🏫${b.title}</div>`;
+                    ceremonyHeaderTags += `<span class="px-1 py-0 rounded bg-white text-slate-600 border border-slate-300 text-[9px] font-bold truncate leading-tight">${b.title}</span>`;
                 });
+
+                let badgesHtml = '';
                 dayItems.slice(0, isMobile && mobileWeekOnly ? 5 : 3).forEach(it => {
                     const proj = getProjectById(it.projectId);
                     const cls = COLOR_BADGE_MAP[proj.color] || COLOR_BADGE_MAP.indigo;
@@ -1668,8 +1670,11 @@
                 cell.innerHTML = `
                     <div>
                         <div class="flex items-center justify-between gap-0.5">
-                            <span class="text-xs font-black ${numColor} ${isToday ? 'bg-indigo-600 text-white px-1.5 rounded-full' : ''}">${cellDt.getDate()}</span>
-                            ${holiday ? `<span class="text-[9px] font-bold text-rose-600 truncate">${holiday}</span>` : ''}
+                            <div class="flex items-center gap-1 min-w-0">
+                                <span class="text-xs font-black shrink-0 ${numColor} ${isToday ? 'bg-indigo-600 text-white px-1.5 rounded-full' : ''}">${cellDt.getDate()}</span>
+                                ${ceremonyHeaderTags}
+                            </div>
+                            ${holiday ? `<span class="text-[9px] font-bold text-rose-600 truncate shrink-0">${holiday}</span>` : ''}
                         </div>
                         <div class="mt-1 space-y-0.5">${badgesHtml}</div>
                     </div>
@@ -2167,10 +2172,12 @@
                 }`;
 
                 const numColor = holiday || dow === 0 ? 'text-rose-600' : dow === 6 ? 'text-sky-600' : 'text-slate-800';
-                let badges = '';
+                let clubCeremonyHeaderTags = '';
                 dayCeremonies.forEach(b => {
-                    badges += `<div class="px-1 py-0.2 rounded border bg-amber-100/90 text-amber-900 border-amber-300 text-[9px] font-extrabold truncate">🏫${b.title}</div>`;
+                    clubCeremonyHeaderTags += `<span class="px-1 py-0 rounded bg-white text-slate-600 border border-slate-300 text-[9px] font-bold truncate leading-tight">${b.title}</span>`;
                 });
+
+                let badges = '';
                 dayClubs.forEach(c => {
                     const cls = c.category === 'tournament'
                         ? 'bg-rose-100 text-rose-800 border-rose-200'
@@ -2190,9 +2197,12 @@
 
                 cell.innerHTML = `
                     <div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-black ${numColor}">${cellDt.getDate()}</span>
-                            ${holiday ? `<span class="text-[9px] font-bold text-rose-600 truncate">${holiday}</span>` : ''}
+                        <div class="flex items-center justify-between gap-0.5">
+                            <div class="flex items-center gap-1 min-w-0">
+                                <span class="text-xs font-black shrink-0 ${numColor}">${cellDt.getDate()}</span>
+                                ${clubCeremonyHeaderTags}
+                            </div>
+                            ${holiday ? `<span class="text-[9px] font-bold text-rose-600 truncate shrink-0">${holiday}</span>` : ''}
                         </div>
                         <div class="mt-1 space-y-0.5">${badges}</div>
                     </div>
