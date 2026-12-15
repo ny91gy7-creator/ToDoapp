@@ -1652,6 +1652,22 @@
                     ceremonyHeaderTags += `<span class="px-1 py-0 rounded bg-white text-slate-600 border border-slate-300 text-[9px] font-bold truncate leading-tight">${b.title}</span>`;
                 });
 
+                const clubTextColorMap = {
+                    indigo: 'text-indigo-700',
+                    emerald: 'text-emerald-700',
+                    amber: 'text-amber-700',
+                    rose: 'text-rose-700',
+                    sky: 'text-sky-700',
+                    purple: 'text-purple-700'
+                };
+                const clubHeaderTextColor = clubTextColorMap[clubProj?.color] || 'text-rose-700';
+                let clubHeaderTags = '';
+                dayClubs.forEach(c => {
+                    const label = c.time ? c.time : (c.category === 'off' ? 'OFF' : c.title);
+                    const cColor = c.category === 'off' ? 'text-slate-400' : clubHeaderTextColor;
+                    clubHeaderTags += `<span class="text-[9px] font-extrabold ${cColor} truncate leading-tight">${label}</span>`;
+                });
+
                 let badgesHtml = '';
                 dayItems.slice(0, isMobile && mobileWeekOnly ? 5 : 3).forEach(it => {
                     const proj = getProjectById(it.projectId);
@@ -1662,17 +1678,13 @@
                     badgesHtml += `<div class="text-[9px] font-extrabold text-slate-500 pl-1">+他${dayItems.length - (isMobile && mobileWeekOnly ? 5 : 3)}件</div>`;
                 }
 
-                dayClubs.forEach(c => {
-                    const cCls = c.category === 'off' ? 'bg-slate-100 text-slate-500 border-slate-200' : clubBadgeCls;
-                    badgesHtml += `<div class="px-1 py-0.2 rounded border text-[9px] font-extrabold truncate ${cCls}">🏆${c.time || c.title}</div>`;
-                });
-
                 cell.innerHTML = `
                     <div>
                         <div class="flex items-center justify-between gap-0.5">
                             <div class="flex items-center gap-1 min-w-0">
                                 <span class="text-xs font-black shrink-0 ${numColor} ${isToday ? 'bg-indigo-600 text-white px-1.5 rounded-full' : ''}">${cellDt.getDate()}</span>
                                 ${ceremonyHeaderTags}
+                                ${clubHeaderTags}
                             </div>
                             ${holiday ? `<span class="text-[9px] font-bold text-rose-600 truncate shrink-0">${holiday}</span>` : ''}
                         </div>
