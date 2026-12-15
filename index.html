@@ -2052,12 +2052,23 @@
                 sessions.forEach((sess, idx) => {
                     const noteVal = lessonNotes[sess.key] || '';
                     const isTodaySess = sess.dateStr === todayStr;
+                    const isPastSess = sess.dateStr < todayStr;
                     const row = document.createElement('div');
-                    row.className = `flex items-center gap-1.5 text-xs rounded-lg px-1 py-0.5 ${isTodaySess ? 'bg-indigo-50/90 ring-1 ring-indigo-300' : ''}`;
+                    row.className = `flex items-center gap-1.5 text-xs rounded-lg px-1.5 py-0.5 transition-all ${
+                        isTodaySess
+                            ? 'bg-indigo-50/90 ring-1 ring-indigo-300'
+                            : isPastSess
+                            ? 'bg-slate-100/80 opacity-60 hover:opacity-95'
+                            : 'bg-white'
+                    }`;
                     row.innerHTML = `
-                        <span class="w-12 text-[11px] font-extrabold text-indigo-700 shrink-0">第${idx + 1}回</span>
-                        <span class="w-24 text-[11px] font-bold ${isTodaySess ? 'text-indigo-800' : 'text-slate-600'} shrink-0">${sess.label}</span>
-                        <input type="text" value="${noteVal.replace(/"/g, '&quot;')}" placeholder="単元・進度メモ..." class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white text-xs">
+                        <span class="w-12 text-[11px] font-extrabold shrink-0 ${isPastSess ? 'text-slate-400' : 'text-indigo-700'}">第${idx + 1}回</span>
+                        <span class="w-24 text-[11px] font-bold shrink-0 ${isTodaySess ? 'text-indigo-800' : isPastSess ? 'text-slate-400' : 'text-slate-700'}">${sess.label}</span>
+                        <input type="text" value="${noteVal.replace(/"/g, '&quot;')}" placeholder="単元・進度メモ..." class="flex-1 min-w-0 px-2 py-1 rounded-lg border text-xs ${
+                            isPastSess
+                                ? 'border-slate-200/70 bg-slate-50 text-slate-500 focus:bg-white focus:text-slate-800'
+                                : 'border-slate-200 bg-slate-50 focus:bg-white text-slate-800'
+                        }">
                     `;
                     row.querySelector('input').addEventListener('input', (e) => {
                         lessonNotes[sess.key] = e.target.value;
