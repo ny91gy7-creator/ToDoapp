@@ -1519,15 +1519,29 @@
                             <span>〜</span>
                             <input type="time" class="inline-tend-inp px-1.5 py-0.5 rounded border border-slate-300 bg-white" value="${curTime.end || ''}">
                         </div>
-                        <div class="flex items-center justify-end gap-1.5">
-                            <button type="button" class="inline-reset-btn px-2 py-1 rounded bg-slate-200 text-slate-700 text-[11px] font-bold">元に戻す</button>
-                            <button type="button" class="inline-cancel-btn px-2 py-1 rounded bg-white border border-slate-200 text-slate-600 text-[11px] font-bold">閉じる</button>
-                            <button type="button" class="inline-save-btn px-3 py-1 rounded bg-amber-600 text-white text-[11px] font-extrabold">反映</button>
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <button type="button" class="inline-cut-btn px-2.5 py-1 rounded bg-slate-500 hover:bg-slate-600 text-white text-[11px] font-extrabold">✂️ カット</button>
+                            <div class="flex items-center gap-1.5 ml-auto">
+                                <button type="button" class="inline-reset-btn px-2 py-1 rounded bg-slate-200 text-slate-700 text-[11px] font-bold">元に戻す</button>
+                                <button type="button" class="inline-cancel-btn px-2 py-1 rounded bg-white border border-slate-200 text-slate-600 text-[11px] font-bold">閉じる</button>
+                                <button type="button" class="inline-save-btn px-3 py-1 rounded bg-amber-600 text-white text-[11px] font-extrabold">反映</button>
+                            </div>
                         </div>
                     `;
                     btn.closest('.p-2').after(editor);
 
                     editor.querySelector('.inline-cancel-btn').addEventListener('click', () => editor.remove());
+                    editor.querySelector('.inline-cut-btn').addEventListener('click', () => {
+                        timetableOverrides[`${selectedDateStr}_${p}`] = {
+                            subject: '',
+                            notMine: true,
+                            label: 'カット'
+                        };
+                        saveAllState();
+                        renderSelectedDateTimetable();
+                        if (currentView === 'lessons') renderLessonsView();
+                        showToast(`${p}限をカットしました`);
+                    });
                     editor.querySelector('.inline-reset-btn').addEventListener('click', () => {
                         delete timetableOverrides[`${selectedDateStr}_${p}`];
                         saveAllState();
