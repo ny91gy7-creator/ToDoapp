@@ -329,6 +329,7 @@
                         <input type="date" id="ceremony-date-input" class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-bold">
                         <button type="button" id="exec-add-ceremony-btn" class="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold">登録する</button>
                     </div>
+                    <div id="ceremony-registered-list" class="flex flex-wrap gap-1.5 pt-1"></div>
                 </div>
 
                 <!-- 独自項目追加パネル -->
@@ -1360,6 +1361,54 @@
             return (periodTimes[mode] && periodTimes[mode][period]) || periodTimes.regular[period] || { start: '', end: '' };
         }
 
+        function isSchoolBreakDate(dateStr) {
+            if (!Array.isArray(schoolBreaks) || schoolBreaks.length === 0) return false;
+            // 1. 直接期間指定されている休業・式典日
+            if (schoolBreaks.some(b => dateStr >= b.startDate && dateStr <= (b.endDate || b.startDate))) {
+                return true;
+            }
+            // 2. 終業式〜次の始業式の間を長期休業（夏休み・冬休み・春休み）として自動判定
+            const sorted = [...schoolBreaks].sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
+            for (let i = 0; i < sorted.length; i++) {
+                const cur = sorted[i];
+                const t = cur.title || '';
+                if (t.includes('終業式') || t.includes('修了式') || t.includes('卒業式')) {
+                    const nextStart = sorted.slice(i + 1).find(x => (x.title || '').includes('始業式') || (x.title || '').includes('入学式'));
+                    if (nextStart) {
+                        if (dateStr >= cur.startDate && dateStr <= nextStart.startDate) return true;
+                    } else if (t.includes('3学期') || t.includes('修了式')) {
+                        // 3学期終業式以降は年度末(3/31)まで春休み
+                        const y = Number(cur.startDate.split('-')[0]);
+                        if (dateStr >= cur.startDate && dateStr <= `${y}-03-31`) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function renderCeremonyList() {
+            const listEl = document.getElementById('ceremony-registered-list');
+            if (!listEl) return;
+            listEl.innerHTML = '';
+            const sorted = [...(schoolBreaks || [])].sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
+            sorted.forEach(b => {
+                const chip = document.createElement('span');
+                chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-amber-300 text-[11px] font-bold text-amber-900';
+                chip.innerHTML = `
+                    <span>${b.title} (${b.startDate}${b.endDate && b.endDate !== b.startDate ? '〜' + b.endDate : ''})</span>
+                    <button type="button" class="text-rose-500 hover:text-rose-700 font-extrabold ml-0.5">✕</button>
+                `;
+                chip.querySelector('button').addEventListener('click', () => {
+                    schoolBreaks = schoolBreaks.filter(x => x.id !== b.id);
+                    saveAllState();
+                    renderCeremonyList();
+                    renderLessonsView();
+                    renderSelectedDateTimetable();
+                });
+                listEl.appendChild(chip);
+            });
+        }
+
         function renderSelectedDateTimetable() {
             const [y, m, d] = selectedDateStr.split('-').map(Number);
             const dt = new Date(y, m - 1, d);
@@ -1384,7 +1433,7 @@
             modeSel.value = currentMode;
 
             const holiday = getJapaneseHolidayName(selectedDateStr);
-            const isBreakDay = schoolBreaks.some(b => selectedDateStr >= b.startDate && selectedDateStr <= (b.endDate || b.startDate));
+            const isBreakDay = isSchoolBreakDate(selectedDateStr);
             const isNoRegularClass = !!holiday || isBreakDay || dow === 0 || dow === 6;
 
             // 7限を表示するかどうか判定
@@ -1823,6 +1872,7 @@
         function renderLessonsView() {
             const grid = document.getElementById('lessons-subjects-grid');
             if (!grid) return;
+            renderCeremonyList();
 
             const sInp = document.getElementById('lesson-start-date');
             const eInp = document.getElementById('lesson-end-date');
@@ -1860,7 +1910,7 @@
                     const dStr = formatDateStr(cur);
                     const dow = cur.getDay();
                     const holiday = getJapaneseHolidayName(dStr);
-                    const isBreak = schoolBreaks.some(b => dStr >= b.startDate && dStr <= (b.endDate || b.startDate));
+                    const isBreak = isSchoolBreakDate(dStr);
 
                     for (let p = 1; p <= 7; p++) {
                         const ov = timetableOverrides[`${dStr}_${p}`];
@@ -1873,6 +1923,7 @@
                         if (subj && subjectSessions[subj]) {
                             subjectSessions[subj].push({
                                 key: `${dStr}_${p}`,
+                                dateStr: dStr,
                                 label: `${cur.getMonth() + 1}/${cur.getDate()}(${dowNames[dow]}) ${p}限`
                             });
                         }
@@ -1893,6 +1944,7 @@
                         const ds = formatDateStr(cCur);
                         subjectSessions[c.title].push({
                             key: `${ds}_all`,
+                            dateStr: ds,
                             label: `${cCur.getMonth() + 1}/${cCur.getDate()}(${dowNames[cCur.getDay()]}) 終日`
                         });
                         cCur.setDate(cCur.getDate() + 1);
@@ -1961,13 +2013,15 @@
                     });
                 }
                 const listEl = card.querySelector('.sessions-scroll');
+                let targetScrollRow = null;
                 sessions.forEach((sess, idx) => {
                     const noteVal = lessonNotes[sess.key] || '';
+                    const isTodaySess = sess.dateStr === todayStr;
                     const row = document.createElement('div');
-                    row.className = 'flex items-center gap-1.5 text-xs';
+                    row.className = `flex items-center gap-1.5 text-xs rounded-lg px-1 py-0.5 ${isTodaySess ? 'bg-indigo-50/90 ring-1 ring-indigo-300' : ''}`;
                     row.innerHTML = `
                         <span class="w-12 text-[11px] font-extrabold text-indigo-700 shrink-0">第${idx + 1}回</span>
-                        <span class="w-24 text-[11px] font-bold text-slate-600 shrink-0">${sess.label}</span>
+                        <span class="w-24 text-[11px] font-bold ${isTodaySess ? 'text-indigo-800' : 'text-slate-600'} shrink-0">${sess.label}</span>
                         <input type="text" value="${noteVal.replace(/"/g, '&quot;')}" placeholder="単元・進度メモ..." class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white text-xs">
                     `;
                     row.querySelector('input').addEventListener('input', (e) => {
@@ -1975,8 +2029,16 @@
                         saveAllState();
                     });
                     listEl.appendChild(row);
+                    if (!targetScrollRow && sess.dateStr >= todayStr) {
+                        targetScrollRow = row;
+                    }
                 });
                 grid.appendChild(card);
+                if (targetScrollRow) {
+                    requestAnimationFrame(() => {
+                        listEl.scrollTop = Math.max(0, targetScrollRow.offsetTop - listEl.offsetTop);
+                    });
+                }
             });
         }
 
