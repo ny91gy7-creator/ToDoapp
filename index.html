@@ -1631,6 +1631,7 @@
                 let dayItems = items.filter(it => it.date === dStr && isDateInSelectedAcademicYear(it.date));
                 if (studentOnly) dayItems = dayItems.filter(it => it.isStudentShared);
 
+                const dayCeremonies = (schoolBreaks || []).filter(b => dStr >= b.startDate && dStr <= (b.endDate || b.startDate));
                 const dayClubs = clubEvents.filter(c => c.date === dStr);
 
                 const cell = document.createElement('div');
@@ -1647,6 +1648,9 @@
                 const numColor = holiday || dow === 0 ? 'text-rose-600' : dow === 6 ? 'text-sky-600' : isCurMonth ? 'text-slate-800' : 'text-slate-400';
 
                 let badgesHtml = '';
+                dayCeremonies.forEach(b => {
+                    badgesHtml += `<div class="px-1 py-0.2 rounded border bg-amber-100/90 text-amber-900 border-amber-300 text-[9px] font-extrabold truncate">🏫${b.title}</div>`;
+                });
                 dayItems.slice(0, isMobile && mobileWeekOnly ? 5 : 3).forEach(it => {
                     const proj = getProjectById(it.projectId);
                     const cls = COLOR_BADGE_MAP[proj.color] || COLOR_BADGE_MAP.indigo;
@@ -2142,6 +2146,7 @@
                 const dow = cellDt.getDay();
 
                 const dayClubs = clubEvents.filter(c => c.date === dStr);
+                const dayCeremonies = (schoolBreaks || []).filter(b => dStr >= b.startDate && dStr <= (b.endDate || b.startDate));
                 const dRec = clubNotesData.daily?.[dStr];
                 const hasMenu = !!(dRec?.menu || dayClubs.some(c => c.menu));
 
@@ -2163,6 +2168,9 @@
 
                 const numColor = holiday || dow === 0 ? 'text-rose-600' : dow === 6 ? 'text-sky-600' : 'text-slate-800';
                 let badges = '';
+                dayCeremonies.forEach(b => {
+                    badges += `<div class="px-1 py-0.2 rounded border bg-amber-100/90 text-amber-900 border-amber-300 text-[9px] font-extrabold truncate">🏫${b.title}</div>`;
+                });
                 dayClubs.forEach(c => {
                     const cls = c.category === 'tournament'
                         ? 'bg-rose-100 text-rose-800 border-rose-200'
