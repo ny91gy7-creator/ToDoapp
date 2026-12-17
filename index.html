@@ -34,7 +34,8 @@
         }
         @media (max-width: 640px) {
             .calendar-cell {
-                min-height: 76px;
+                min-height: 68px;
+                padding: 2px !important;
             }
         }
     </style>
@@ -731,12 +732,15 @@
                     <button type="button" id="force-push-cloud-btn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">☁️ 今すぐ送信</button>
                     <button type="button" id="force-pull-cloud-btn" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-extrabold">☁️ 今すぐ受信</button>
                 </div>
+                <div id="sync-data-summary-box" class="text-[11px] font-bold text-indigo-800 bg-white/80 px-2.5 py-1.5 rounded-lg border border-indigo-200/80">
+                    現在のデータ: 予定・仕事 0件 / 時間割 0コマ
+                </div>
             </div>
         </div>
     </div>
 
     <!-- ========================================================= -->
-    <!-- モーダル6：部活予定 追加/編集 -->
+    <!-- モーダル6：部活予定の追加・編集 -->
     <!-- ========================================================= -->
     <div id="club-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-3.5">
@@ -754,16 +758,16 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-1">種別</label>
                         <select id="club-category-input" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
-                            <option value="practice">🟢 通常練習</option>
-                            <option value="match">🔵 練習試合</option>
-                            <option value="tournament">🔴 大会・公式戦</option>
-                            <option value="off">⚪ OFF・休養日</option>
+                            <option value="practice">通常練習</option>
+                            <option value="match">練習試合</option>
+                            <option value="tournament">公式戦・大会</option>
+                            <option value="off">OFF（休み）</option>
                         </select>
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">内容・大会名</label>
-                    <input type="text" id="club-title-input" required placeholder="例：通常練習 / 〇〇杯予選大会" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">タイトル</label>
+                    <input type="text" id="club-title-input" required placeholder="例：通常練習 / 練習試合 vs ○○高校" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold">
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
@@ -771,24 +775,22 @@
                         <input type="text" id="club-time-input" placeholder="例：16:00-18:00" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">場所・会場</label>
-                        <input type="text" id="club-place-input" placeholder="例：第1体育館 / 市民球場" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">場所</label>
+                        <input type="text" id="club-place-input" placeholder="例：体育館 / ○○高校" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-emerald-700 mb-1">📋 練習メニュー・内容（記録用）</label>
-                    <textarea id="club-menu-input" rows="3" placeholder="例：&#10;・アップ / 体幹トレーニング (20分)&#10;・基礎パス・レシーブ練習 (40分)&#10;・ゲーム形式・課題確認 (40分)" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/30 focus:bg-white text-xs leading-relaxed"></textarea>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">練習メニュー</label>
+                    <textarea id="club-menu-input" rows="3" placeholder="今日の練習メニュー..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"></textarea>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">持ち物・集合・メモ（任意）</label>
-                    <textarea id="club-memo-input" rows="2" placeholder="例：ユニフォーム持参、7:30学校集合" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"></textarea>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">メモ（連絡事項・振り返り）</label>
+                    <textarea id="club-memo-input" rows="2" placeholder="集合時間・持ち物・メモなど..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"></textarea>
                 </div>
-                <div>
-                    <label class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 cursor-pointer">
-                        <input type="checkbox" id="club-sync-main-input" class="rounded text-indigo-600">
-                        <span>📅 メインの「予定・仕事」カレンダーにも反映する</span>
-                    </label>
-                </div>
+                <label class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 cursor-pointer">
+                    <input type="checkbox" id="club-sync-main-input" class="rounded text-indigo-600">
+                    <span>📅 メインの「予定・仕事」にも連動登録する</span>
+                </label>
                 <div class="flex items-center justify-between pt-3 border-t border-slate-100">
                     <button type="button" id="delete-club-btn" class="hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold">削除</button>
                     <div class="flex items-center gap-2 ml-auto">
@@ -801,7 +803,7 @@
     </div>
 
     <!-- ========================================================= -->
-    <!-- モーダル7：部活定例練習一括登録 -->
+    <!-- モーダル7：定例練習の一括登録 -->
     <!-- ========================================================= -->
     <div id="club-bulk-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-3.5">
@@ -821,15 +823,15 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">対象曜日</label>
-                    <div class="flex flex-wrap gap-2 text-xs font-bold">
-                        <label class="inline-flex items-center gap-1"><input type="checkbox" value="1" class="bulk-dow-cb" checked>月</label>
-                        <label class="inline-flex items-center gap-1"><input type="checkbox" value="2" class="bulk-dow-cb" checked>火</label>
-                        <label class="inline-flex items-center gap-1"><input type="checkbox" value="3" class="bulk-dow-cb">水</label>
-                        <label class="inline-flex items-center gap-1"><input type="checkbox" value="4" class="bulk-dow-cb" checked>木</label>
-                        <label class="inline-flex items-center gap-1"><input type="checkbox" value="5" class="bulk-dow-cb" checked>金</label>
-                        <label class="inline-flex items-center gap-1 text-sky-700"><input type="checkbox" value="6" class="bulk-dow-cb">土</label>
-                        <label class="inline-flex items-center gap-1 text-rose-700"><input type="checkbox" value="0" class="bulk-dow-cb">日</label>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">練習する曜日</label>
+                    <div class="flex flex-wrap gap-2 text-xs font-bold text-slate-700">
+                        <label class="inline-flex items-center gap-1"><input type="checkbox" value="1" checked class="bulk-dow-cb rounded text-emerald-600">月</label>
+                        <label class="inline-flex items-center gap-1"><input type="checkbox" value="2" checked class="bulk-dow-cb rounded text-emerald-600">火</label>
+                        <label class="inline-flex items-center gap-1"><input type="checkbox" value="3" checked class="bulk-dow-cb rounded text-emerald-600">水</label>
+                        <label class="inline-flex items-center gap-1"><input type="checkbox" value="4" checked class="bulk-dow-cb rounded text-emerald-600">木</label>
+                        <label class="inline-flex items-center gap-1"><input type="checkbox" value="5" checked class="bulk-dow-cb rounded text-emerald-600">金</label>
+                        <label class="inline-flex items-center gap-1"><input type="checkbox" value="6" class="bulk-dow-cb rounded text-sky-600">土</label>
+                        <label class="inline-flex items-center gap-1"><input type="checkbox" value="0" class="bulk-dow-cb rounded text-rose-600">日</label>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
@@ -839,13 +841,13 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-1">場所</label>
-                        <input type="text" id="bulk-club-place" value="体育館" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold">
+                        <input type="text" id="bulk-club-place" placeholder="例：体育館" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
                     </div>
                 </div>
-                <p class="text-[11px] text-slate-500">※すでに部活予定や祝日が入っている日は自動でスキップします。</p>
+                <p class="text-[11px] text-slate-500">※祝日とすでに予定が登録されている日は自動でスキップされます。</p>
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                    <button type="button" id="cancel-club-bulk-btn" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">閉じる</button>
-                    <button type="button" id="exec-club-bulk-btn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">一括登録する</button>
+                    <button type="button" id="cancel-club-bulk-btn" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">キャンセル</button>
+                    <button type="button" id="exec-club-bulk-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">一括登録する</button>
                 </div>
             </div>
         </div>
@@ -989,7 +991,7 @@
         let currentYear = now.getFullYear();
         let currentMonth = now.getMonth();
         let selectedDateStr = todayStr;
-        let mobileWeekOnly = true;
+        let mobileWeekOnly = false;
         let forceShowPeriod7Dates = new Set();
         let clubYear = now.getFullYear();
         let clubMonth = now.getMonth();
@@ -1649,7 +1651,7 @@
 
                 let ceremonyHeaderTags = '';
                 dayCeremonies.forEach(b => {
-                    ceremonyHeaderTags += `<span class="px-1 py-0 rounded bg-white text-slate-600 border border-slate-300 text-[9px] font-bold truncate leading-tight">${b.title}</span>`;
+                    ceremonyHeaderTags += `<span class="px-0.5 sm:px-1 py-0 rounded bg-white text-slate-600 border border-slate-300 text-[7px] sm:text-[9px] font-bold truncate leading-tight">${b.title}</span>`;
                 });
 
                 const clubTextColorMap = {
@@ -1665,30 +1667,30 @@
                 dayClubs.forEach(c => {
                     const label = c.time ? c.time : (c.category === 'off' ? 'OFF' : c.title);
                     const cColor = c.category === 'off' ? 'text-slate-400' : clubHeaderTextColor;
-                    clubHeaderTags += `<span class="text-[9px] font-extrabold ${cColor} truncate leading-tight">${label}</span>`;
+                    clubHeaderTags += `<span class="text-[7px] sm:text-[9px] font-extrabold ${cColor} truncate leading-tight">${label}</span>`;
                 });
 
                 let badgesHtml = '';
                 dayItems.slice(0, isMobile && mobileWeekOnly ? 5 : 3).forEach(it => {
                     const proj = getProjectById(it.projectId);
                     const cls = COLOR_BADGE_MAP[proj.color] || COLOR_BADGE_MAP.indigo;
-                    badgesHtml += `<div class="px-1 py-0.2 rounded border text-[10px] font-bold truncate ${cls} ${it.done ? 'line-through opacity-50' : ''} ${it.isMuted ? 'opacity-60' : ''}">${it.time ? it.time.split(/[〜\-]/)[0] + ' ' : ''}${it.title}</div>`;
+                    badgesHtml += `<div class="px-0.5 sm:px-1 py-0 sm:py-0.2 rounded border text-[8px] sm:text-[10px] font-bold truncate leading-tight ${cls} ${it.done ? 'line-through opacity-50' : ''} ${it.isMuted ? 'opacity-60' : ''}">${it.time ? it.time.split(/[〜\-]/)[0] + ' ' : ''}${it.title}</div>`;
                 });
                 if (dayItems.length > (isMobile && mobileWeekOnly ? 5 : 3)) {
-                    badgesHtml += `<div class="text-[9px] font-extrabold text-slate-500 pl-1">+他${dayItems.length - (isMobile && mobileWeekOnly ? 5 : 3)}件</div>`;
+                    badgesHtml += `<div class="text-[7px] sm:text-[9px] font-extrabold text-slate-500 pl-0.5 leading-tight">+他${dayItems.length - (isMobile && mobileWeekOnly ? 5 : 3)}</div>`;
                 }
 
                 cell.innerHTML = `
                     <div>
                         <div class="flex items-center justify-between gap-0.5">
-                            <div class="flex items-center gap-1 min-w-0">
-                                <span class="text-xs font-black shrink-0 ${numColor} ${isToday ? 'bg-indigo-600 text-white px-1.5 rounded-full' : ''}">${cellDt.getDate()}</span>
+                            <div class="flex items-center gap-0.5 sm:gap-1 min-w-0">
+                                <span class="text-[10px] sm:text-xs font-black shrink-0 leading-tight ${numColor} ${isToday ? 'bg-indigo-600 text-white px-1 sm:px-1.5 rounded-full' : ''}">${cellDt.getDate()}</span>
                                 ${ceremonyHeaderTags}
                                 ${clubHeaderTags}
                             </div>
-                            ${holiday ? `<span class="text-[9px] font-bold text-rose-600 truncate shrink-0">${holiday}</span>` : ''}
+                            ${holiday ? `<span class="hidden sm:inline text-[9px] font-bold text-rose-600 truncate shrink-0">${holiday}</span>` : ''}
                         </div>
-                        <div class="mt-1 space-y-0.5">${badgesHtml}</div>
+                        <div class="mt-0.5 sm:mt-1 space-y-0.5">${badgesHtml}</div>
                     </div>
                 `;
                 cell.addEventListener('click', () => {
@@ -3196,6 +3198,9 @@
         document.getElementById('open-sync-modal-btn').addEventListener('click', () => {
             document.getElementById('sync-room-id-input').value = syncConfig.roomId || '';
             document.getElementById('sync-firebase-config-input').value = syncConfig.firebaseConfigStr || '';
+            const ttCount = Object.values(timetable || {}).filter(v => String(v || '').trim()).length;
+            const sumBox = document.getElementById('sync-data-summary-box');
+            if (sumBox) sumBox.textContent = `現在のデータ: 予定・仕事 ${items.length}件 / 時間割 ${ttCount}コマ`;
             document.getElementById('sync-modal').classList.remove('hidden');
         });
         document.getElementById('close-sync-modal-btn').addEventListener('click', () => document.getElementById('sync-modal').classList.add('hidden'));
@@ -3208,32 +3213,34 @@
             a.download = `school_planner_backup_${todayStr}.json`;
             a.click();
             URL.revokeObjectURL(url);
-            showToast('バックアップJSONを保存しました');
         });
 
-        document.getElementById('import-json-input').addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-                applyPayloadSnapshot(reader.result);
-                saveAllState();
-                renderAll();
-                showToast('JSONファイルからデータを復元しました！');
-            };
-            reader.readAsText(file);
-        });
-
-        document.getElementById('scan-legacy-data-btn').addEventListener('click', () => {
-            rescueLegacyStorage(false);
-            renderAll();
-        });
-
-        document.getElementById('save-sync-config-btn').addEventListener('click', () => {
+        document.getElementById('save-sync-config-btn').addEventListener('click', async () => {
             syncConfig.roomId = document.getElementById('sync-room-id-input').value.trim();
             syncConfig.firebaseConfigStr = document.getElementById('sync-firebase-config-input').value.trim();
             saveAllState(false);
-            initCloudSync();
+            await initCloudSync();
+            if (db && syncConfig.roomId) {
+                try {
+                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                    const roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'sharedWorkspaces', syncConfig.roomId);
+                    const snap = await getDoc(roomDocRef);
+                    if (snap.exists() && snap.data().payload) {
+                        isApplyingRemote = true;
+                        applyPayloadSnapshot(snap.data().payload);
+                        saveAllState(false);
+                        renderAll();
+                        setTimeout(() => { isApplyingRemote = false; }, 300);
+                        const ttCount = Object.values(timetable || {}).filter(v => String(v || '').trim()).length;
+                        const sumBox = document.getElementById('sync-data-summary-box');
+                        if (sumBox) sumBox.textContent = `現在のデータ: 予定・仕事 ${items.length}件 / 時間割 ${ttCount}コマ`;
+                        showToast('接続設定を保存し、クラウドから最新データを受信しました！');
+                        return;
+                    }
+                } catch (e) {
+                    console.warn('auto pull on save config failed', e);
+                }
+            }
             showToast('同期設定を保存しました');
         });
 
@@ -3276,7 +3283,10 @@
                     saveAllState(false);
                     renderAll();
                     setTimeout(() => { isApplyingRemote = false; }, 300);
-                    showToast('クラウドから最新データを受信・反映しました！');
+                    const ttCount = Object.values(timetable || {}).filter(v => String(v || '').trim()).length;
+                    const sumBox = document.getElementById('sync-data-summary-box');
+                    if (sumBox) sumBox.textContent = `現在のデータ: 予定・仕事 ${items.length}件 / 時間割 ${ttCount}コマ`;
+                    showToast(`受信完了！（予定${items.length}件 / 時間割${ttCount}コマ）`);
                 } else {
                     showToast(`ルーム「${syncConfig.roomId}」に保存データが見つかりません`);
                 }
