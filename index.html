@@ -3218,6 +3218,7 @@
             reader.onload = () => {
                 applyPayloadSnapshot(reader.result);
                 saveAllState();
+                renderAll();
                 showToast('JSONファイルからデータを復元しました！');
             };
             reader.readAsText(file);
@@ -3237,18 +3238,51 @@
         });
 
         document.getElementById('force-push-cloud-btn').addEventListener('click', async () => {
+            if (!syncConfig.roomId) {
+                showToast('同期ルームIDを入力して「接続設定を保存」してください');
+                return;
+            }
+            if (!db) {
+                await initCloudSync();
+            }
+            if (!db) {
+                showToast('クラウド接続できませんでした（Firebase設定を確認してください）');
+                return;
+            }
             await pushStateToCloud();
             showToast('クラウドへ最新データを送信しました');
         });
 
         document.getElementById('force-pull-cloud-btn').addEventListener('click', async () => {
-            if (!db || !syncConfig.roomId) return;
-            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-            const roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'sharedWorkspaces', syncConfig.roomId);
-            const snap = await getDoc(roomDocRef);
-            if (snap.exists() && snap.data().payload) {
-                applyPayloadSnapshot(snap.data().payload);
-                showToast('クラウドから最新データを受信しました');
+            if (!syncConfig.roomId) {
+                showToast('同期ルームIDを入力して「接続設定を保存」してください');
+                return;
+            }
+            if (!db) {
+                await initCloudSync();
+            }
+            if (!db) {
+                showToast('クラウド接続できませんでした（Firebase設定を確認してください）');
+                return;
+            }
+            try {
+                showToast('クラウドからデータを受信中...');
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                const roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'sharedWorkspaces', syncConfig.roomId);
+                const snap = await getDoc(roomDocRef);
+                if (snap.exists() && snap.data().payload) {
+                    isApplyingRemote = true;
+                    applyPayloadSnapshot(snap.data().payload);
+                    saveAllState(false);
+                    renderAll();
+                    setTimeout(() => { isApplyingRemote = false; }, 300);
+                    showToast('クラウドから最新データを受信・反映しました！');
+                } else {
+                    showToast(`ルーム「${syncConfig.roomId}」に保存データが見つかりません`);
+                }
+            } catch (e) {
+                console.error('force-pull-cloud-btn error', e);
+                showToast('受信に失敗しました：通信状態や設定をご確認ください');
             }
         });
 
