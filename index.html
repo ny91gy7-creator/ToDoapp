@@ -86,6 +86,9 @@
                 <button type="button" data-view="club" class="view-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900 whitespace-nowrap">
                     🏆 部活
                 </button>
+                <button type="button" data-view="notes" class="view-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900 whitespace-nowrap">
+                    🌱 ノート
+                </button>
             </nav>
 
             <!-- 右側ツールボタン -->
@@ -510,6 +513,38 @@
             </div>
         </section>
 
+        <!-- ========================================================= -->
+        <!-- ビュー5：ノート（大項目ごとのマイテーマ＆ステップ管理） -->
+        <!-- ========================================================= -->
+        <section id="view-notes" class="view-section hidden space-y-4">
+            <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-amber-50 rounded-2xl border border-emerald-200/80 shadow-xs p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+                        <span>🌱 マイノート</span>
+                        <span id="notes-total-badge" class="px-2.5 py-0.5 rounded-full bg-white/80 text-emerald-700 border border-emerald-200 text-xs font-extrabold">0 テーマ</span>
+                    </h2>
+                    <p class="text-xs text-slate-600 mt-0.5">資格の勉強・趣味・気になることなど、大項目ごとに小さなステップを並べて楽しく進めていけるスペースです。</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="text" id="new-note-group-title" placeholder="大項目を追加（例：日商簿記1級 / 料理 / ウクレレ）" class="w-56 sm:w-64 px-3 py-2 rounded-xl border border-emerald-200 bg-white text-xs font-bold shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-300">
+                    <select id="new-note-group-color" class="px-2.5 py-2 rounded-xl border border-emerald-200 bg-white text-xs font-bold shadow-2xs cursor-pointer">
+                        <option value="emerald">ミント</option>
+                        <option value="sky">スカイ</option>
+                        <option value="amber">サンシャイン</option>
+                        <option value="rose">コーラル</option>
+                        <option value="purple">ラベンダー</option>
+                        <option value="indigo">インディゴ</option>
+                    </select>
+                    <button type="button" id="add-note-group-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition-all">
+                        ＋ 大項目を追加
+                    </button>
+                </div>
+            </div>
+
+            <!-- テーマカードグリッド -->
+            <div id="notes-groups-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 items-start"></div>
+        </section>
+
     </main>
 
     <!-- ========================================================= -->
@@ -922,6 +957,7 @@
             clubEvents: 'school_planner_club_events_v1',
             clubNotesData: 'school_planner_club_notes_v1',
             freeMemos: 'school_planner_free_memos_v1',
+            themeNotes: 'school_planner_theme_notes_v1',
             syncConfig: 'school_planner_sync_config_v1'
         };
 
@@ -977,6 +1013,7 @@
             daily: {}
         };
         let freeMemos = { byDate: {} };
+        let themeNotes = [];
         let syncConfig = { roomId: '', firebaseConfigStr: '' };
 
         const now = new Date();
@@ -1052,6 +1089,7 @@
                 clubEvents,
                 clubNotesData,
                 freeMemos,
+                themeNotes,
                 updatedAt: Date.now()
             });
         }
@@ -1076,6 +1114,7 @@
                 if (Array.isArray(data.clubEvents)) clubEvents = data.clubEvents;
                 if (data.clubNotesData && typeof data.clubNotesData === 'object') clubNotesData = data.clubNotesData;
                 if (data.freeMemos && typeof data.freeMemos === 'object') freeMemos = data.freeMemos;
+                if (Array.isArray(data.themeNotes)) themeNotes = data.themeNotes;
             } catch (e) {
                 console.error('applyPayloadSnapshot error', e);
             }
@@ -1099,6 +1138,7 @@
                 localStorage.setItem(STORAGE_KEYS.clubEvents, JSON.stringify(clubEvents));
                 localStorage.setItem(STORAGE_KEYS.clubNotesData, JSON.stringify(clubNotesData));
                 localStorage.setItem(STORAGE_KEYS.freeMemos, JSON.stringify(freeMemos));
+                localStorage.setItem(STORAGE_KEYS.themeNotes, JSON.stringify(themeNotes));
                 localStorage.setItem(STORAGE_KEYS.syncConfig, JSON.stringify(syncConfig));
                 if (syncCloud) pushStateToCloud();
             } catch (e) {
@@ -1163,6 +1203,8 @@
                 if (pCnd && typeof pCnd === 'object') clubNotesData = { ...clubNotesData, ...pCnd };
                 const pFm = JSON.parse(localStorage.getItem(STORAGE_KEYS.freeMemos) || 'null');
                 if (pFm && typeof pFm === 'object') freeMemos = pFm;
+                const pTn = JSON.parse(localStorage.getItem(STORAGE_KEYS.themeNotes) || 'null');
+                if (Array.isArray(pTn)) themeNotes = pTn;
                 const pSc = JSON.parse(localStorage.getItem(STORAGE_KEYS.syncConfig) || 'null');
                 if (pSc && typeof pSc === 'object') syncConfig = pSc;
             } catch (e) {
@@ -1582,6 +1624,7 @@
             if (currentView === 'board') renderBoardView();
             if (currentView === 'lessons') renderLessonsView();
             if (currentView === 'club') renderClubView();
+            if (currentView === 'notes') renderNotesView();
         }
 
         // =========================================================
@@ -2413,6 +2456,153 @@
                 clearBtn.classList.add('hidden');
             }
             document.getElementById('club-dict-detail-modal').classList.remove('hidden');
+        }
+
+        // =========================================================
+        // 8.5 ノート（大項目＆小項目リスト）ビューレンダリング
+        // =========================================================
+        const NOTE_THEME_STYLES = {
+            emerald: { card: 'bg-emerald-50/40 border-emerald-200', header: 'bg-emerald-100/70 text-emerald-900 border-emerald-200', bar: 'bg-emerald-500', btn: 'bg-emerald-600 hover:bg-emerald-700', pill: 'bg-emerald-100 text-emerald-800' },
+            sky: { card: 'bg-sky-50/40 border-sky-200', header: 'bg-sky-100/70 text-sky-900 border-sky-200', bar: 'bg-sky-500', btn: 'bg-sky-600 hover:bg-sky-700', pill: 'bg-sky-100 text-sky-800' },
+            amber: { card: 'bg-amber-50/40 border-amber-200', header: 'bg-amber-100/70 text-amber-900 border-amber-200', bar: 'bg-amber-500', btn: 'bg-amber-600 hover:bg-amber-700', pill: 'bg-amber-100 text-amber-800' },
+            rose: { card: 'bg-rose-50/40 border-rose-200', header: 'bg-rose-100/70 text-rose-900 border-rose-200', bar: 'bg-rose-500', btn: 'bg-rose-600 hover:bg-rose-700', pill: 'bg-rose-100 text-rose-800' },
+            purple: { card: 'bg-purple-50/40 border-purple-200', header: 'bg-purple-100/70 text-purple-900 border-purple-200', bar: 'bg-purple-500', btn: 'bg-purple-600 hover:bg-purple-700', pill: 'bg-purple-100 text-purple-800' },
+            indigo: { card: 'bg-indigo-50/40 border-indigo-200', header: 'bg-indigo-100/70 text-indigo-900 border-indigo-200', bar: 'bg-indigo-500', btn: 'bg-indigo-600 hover:bg-indigo-700', pill: 'bg-indigo-100 text-indigo-800' }
+        };
+
+        function renderNotesView() {
+            const grid = document.getElementById('notes-groups-grid');
+            const badge = document.getElementById('notes-total-badge');
+            if (!grid) return;
+            if (!Array.isArray(themeNotes)) themeNotes = [];
+            if (badge) badge.textContent = `${themeNotes.length} テーマ`;
+
+            grid.innerHTML = '';
+            if (themeNotes.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-emerald-300 p-8 text-center space-y-2">
+                        <div class="text-3xl">✨</div>
+                        <p class="text-sm font-extrabold text-slate-800">まだ大項目がありません</p>
+                        <p class="text-xs text-slate-500">右上の入力欄から「日商簿記1級」「ウクレレ」「料理」などの大項目を追加してみましょう！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            themeNotes.forEach((group, gIdx) => {
+                const style = NOTE_THEME_STYLES[group.color] || NOTE_THEME_STYLES.emerald;
+                const gItems = Array.isArray(group.items) ? group.items : [];
+                const totalCnt = gItems.length;
+                const doneCnt = gItems.filter(it => it.done).length;
+                const pct = totalCnt > 0 ? Math.round((doneCnt / totalCnt) * 100) : 0;
+                const isCollapsed = !!group.collapsed;
+
+                const card = document.createElement('div');
+                card.className = `rounded-2xl border shadow-xs overflow-hidden transition-all ${style.card}`;
+                card.innerHTML = `
+                    <div class="px-2.5 py-1.5 border-b flex items-center justify-between gap-1 ${style.header}">
+                        <button type="button" class="note-toggle-collapse-btn flex items-center gap-1 min-w-0 flex-1 text-left cursor-pointer" title="${isCollapsed ? '小項目を開く' : '小項目を閉じる'}">
+                            <span class="text-[10px] font-black shrink-0">${isCollapsed ? '▸' : '▾'}</span>
+                            <span class="text-xs font-black truncate">${group.title}</span>
+                            <span class="px-1.5 py-0 rounded-full bg-white/80 text-[9px] font-extrabold shrink-0">${doneCnt}/${totalCnt}</span>
+                        </button>
+                        <div class="flex items-center gap-0.5 shrink-0">
+                            <button type="button" class="note-move-left-btn px-1 py-0.5 rounded bg-white/70 hover:bg-white text-[9px] font-extrabold ${gIdx === 0 ? 'opacity-30 pointer-events-none' : ''}" title="左へ">◀</button>
+                            <button type="button" class="note-move-right-btn px-1 py-0.5 rounded bg-white/70 hover:bg-white text-[9px] font-extrabold ${gIdx === themeNotes.length - 1 ? 'opacity-30 pointer-events-none' : ''}" title="右へ">▶</button>
+                            <button type="button" class="note-del-group-btn px-1 py-0.5 rounded bg-white/70 hover:bg-rose-100 text-slate-500 hover:text-rose-700 text-[9px] font-extrabold" title="この大項目を削除">✕</button>
+                        </div>
+                    </div>
+                    <div class="h-1 w-full bg-white/70 overflow-hidden">
+                        <div class="h-full ${style.bar} transition-all duration-300" style="width: ${pct}%"></div>
+                    </div>
+                    <div class="note-card-body p-2.5 space-y-2 ${isCollapsed ? 'hidden' : ''}">
+                        <div class="flex gap-1">
+                            <input type="text" class="note-new-subitem-inp flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-bold focus:outline-none focus:ring-2 focus:ring-emerald-200" placeholder="小項目を追加...">
+                            <button type="button" class="note-add-subitem-btn px-2 py-1 rounded-lg text-white text-[11px] font-extrabold shrink-0 ${style.btn}">＋</button>
+                        </div>
+                        <div class="note-subitems-list space-y-1 max-h-[360px] overflow-y-auto pr-0.5"></div>
+                    </div>
+                `;
+
+                card.querySelector('.note-toggle-collapse-btn').addEventListener('click', () => {
+                    group.collapsed = !group.collapsed;
+                    saveAllState();
+                    renderNotesView();
+                });
+
+                card.querySelector('.note-move-left-btn').addEventListener('click', () => {
+                    if (gIdx <= 0) return;
+                    [themeNotes[gIdx - 1], themeNotes[gIdx]] = [themeNotes[gIdx], themeNotes[gIdx - 1]];
+                    saveAllState();
+                    renderNotesView();
+                });
+                card.querySelector('.note-move-right-btn').addEventListener('click', () => {
+                    if (gIdx >= themeNotes.length - 1) return;
+                    [themeNotes[gIdx], themeNotes[gIdx + 1]] = [themeNotes[gIdx + 1], themeNotes[gIdx]];
+                    saveAllState();
+                    renderNotesView();
+                });
+                card.querySelector('.note-del-group-btn').addEventListener('click', () => {
+                    themeNotes = themeNotes.filter(g => g.id !== group.id);
+                    saveAllState();
+                    renderNotesView();
+                    showToast(`「${group.title}」を削除しました`);
+                });
+
+                const addInp = card.querySelector('.note-new-subitem-inp');
+                const addSub = () => {
+                    const txt = addInp.value.trim();
+                    if (!txt) return;
+                    if (!Array.isArray(group.items)) group.items = [];
+                    group.items.push({ id: `ni_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, text: txt, done: false });
+                    addInp.value = '';
+                    saveAllState();
+                    renderNotesView();
+                };
+                card.querySelector('.note-add-subitem-btn').addEventListener('click', addSub);
+                addInp.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addSub();
+                    }
+                });
+
+                const listEl = card.querySelector('.note-subitems-list');
+                if (gItems.length === 0) {
+                    listEl.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-3">上の欄から小項目を追加できます</p>`;
+                } else {
+                    const sorted = [...gItems].sort((a, b) => Number(!!a.done) - Number(!!b.done));
+                    sorted.forEach(it => {
+                        const row = document.createElement('div');
+                        row.className = `flex items-center justify-between gap-1 px-2 py-1 rounded-lg border text-[11px] leading-tight transition-all ${
+                            it.done
+                                ? 'bg-white/50 border-slate-200/60 text-slate-400 opacity-65'
+                                : 'bg-white border-slate-200/90 text-slate-800 font-bold shadow-2xs'
+                        }`;
+                        row.innerHTML = `
+                            <label class="flex items-center gap-1.5 flex-1 min-w-0 cursor-pointer">
+                                <input type="checkbox" ${it.done ? 'checked' : ''} class="w-3 h-3 rounded text-emerald-600 cursor-pointer shrink-0">
+                                <span class="truncate ${it.done ? 'line-through' : ''}">${it.text}</span>
+                            </label>
+                            <button type="button" class="note-del-subitem-btn px-1 py-0 rounded hover:bg-rose-50 text-slate-400 hover:text-rose-600 text-[10px] font-extrabold shrink-0" title="達成して消す・削除">✕</button>
+                        `;
+                        row.querySelector('input[type="checkbox"]').addEventListener('change', (e) => {
+                            it.done = e.target.checked;
+                            saveAllState();
+                            renderNotesView();
+                        });
+                        row.querySelector('.note-del-subitem-btn').addEventListener('click', () => {
+                            group.items = group.items.filter(x => x.id !== it.id);
+                            saveAllState();
+                            renderNotesView();
+                            showToast(`「${it.text}」をリストから消去しました`);
+                        });
+                        listEl.appendChild(row);
+                    });
+                }
+
+                grid.appendChild(card);
+            });
         }
 
         // =========================================================
@@ -3459,6 +3649,32 @@
             document.execCommand('copy');
             document.body.removeChild(ta);
             showToast(`${clubMonth + 1}月の部活予定表をコピーしました！`);
+        });
+
+        // ノート（マイテーマ）大項目追加イベント
+        const addNoteGroupAction = () => {
+            const inp = document.getElementById('new-note-group-title');
+            const colorSel = document.getElementById('new-note-group-color');
+            const title = inp.value.trim();
+            if (!title) return;
+            if (!Array.isArray(themeNotes)) themeNotes = [];
+            themeNotes.push({
+                id: `ng_${Date.now()}`,
+                title,
+                color: colorSel.value || 'emerald',
+                items: []
+            });
+            inp.value = '';
+            saveAllState();
+            renderNotesView();
+            showToast(`大項目「${title}」を追加しました！`);
+        };
+        document.getElementById('add-note-group-btn').addEventListener('click', addNoteGroupAction);
+        document.getElementById('new-note-group-title').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addNoteGroupAction();
+            }
         });
 
         // 初期化実行
