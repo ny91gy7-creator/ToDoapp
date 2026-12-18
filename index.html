@@ -1556,9 +1556,7 @@
                     for (let tdow = 1; tdow <= 5; tdow++) {
                         for (let tp = 1; tp <= 7; tp++) {
                             const sName = (timetable[`${tdow}_${tp}`] || '').trim();
-                            if (sName) {
-                                slotOptionsHtml += `<option value="${tdow}_${tp}">${dowNames[tdow]}${tp}：${sName}</option>`;
-                            }
+                            slotOptionsHtml += `<option value="${tdow}_${tp}">${dowNames[tdow]}${tp}：${sName || '（空き）'}</option>`;
                         }
                     }
 
