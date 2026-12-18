@@ -517,6 +517,41 @@
         <!-- ビュー5：ノート（大項目ごとのマイテーマ＆ステップ管理） -->
         <!-- ========================================================= -->
         <section id="view-notes" class="view-section hidden space-y-4">
+            <!-- 年ごとの目標・テーマ（過去の記録もさかのぼって閲覧可能） -->
+            <div class="bg-white rounded-2xl border border-amber-200/90 shadow-xs p-3.5 sm:p-4 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold">🌟 今年の目標</span>
+                        <div class="flex items-center gap-1">
+                            <button type="button" id="note-goal-prev-year-btn" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-extrabold" title="前年を見る">◀</button>
+                            <select id="note-goal-year-select" class="px-2 py-0.5 rounded-lg border border-amber-300 bg-amber-50/70 text-amber-900 text-xs font-black cursor-pointer"></select>
+                            <button type="button" id="note-goal-next-year-btn" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-extrabold" title="翌年を見る">▶</button>
+                        </div>
+                        <span id="note-goal-saved-badge" class="hidden text-[10px] font-bold text-emerald-600">保存しました ✓</span>
+                    </div>
+                    <button type="button" id="note-goal-edit-toggle-btn" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">
+                        ✏️ 編集
+                    </button>
+                </div>
+
+                <!-- 表示モード -->
+                <div id="note-goal-display-wrap" class="px-3 py-2.5 rounded-xl bg-gradient-to-r from-amber-50/80 via-yellow-50/50 to-emerald-50/50 border border-amber-200/60 min-h-[44px] flex items-center">
+                    <p id="note-goal-display-text" class="text-sm font-black text-slate-800 whitespace-pre-line leading-relaxed"></p>
+                </div>
+
+                <!-- 編集モード -->
+                <div id="note-goal-edit-wrap" class="hidden space-y-2">
+                    <textarea id="note-goal-textarea" rows="2" placeholder="例：自分のペースを大切にしながら、新しいことに楽しくチャレンジする！" class="w-full p-2.5 rounded-xl border border-amber-300 bg-white text-xs sm:text-sm font-bold leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-300"></textarea>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] text-slate-500">※年を切り替えて毎年更新でき、過去の年の記録もいつでも振り返れます。</span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="note-goal-cancel-btn" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">キャンセル</button>
+                            <button type="button" id="note-goal-save-btn" class="px-3.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-2xs">保存する</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-amber-50 rounded-2xl border border-emerald-200/80 shadow-xs p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
@@ -958,6 +993,7 @@
             clubNotesData: 'school_planner_club_notes_v1',
             freeMemos: 'school_planner_free_memos_v1',
             themeNotes: 'school_planner_theme_notes_v1',
+            yearlyGoals: 'school_planner_yearly_goals_v1',
             syncConfig: 'school_planner_sync_config_v1'
         };
 
@@ -1014,6 +1050,7 @@
         };
         let freeMemos = { byDate: {} };
         let themeNotes = [];
+        let yearlyGoals = {};
         let syncConfig = { roomId: '', firebaseConfigStr: '' };
 
         const now = new Date();
@@ -1027,6 +1064,8 @@
 
         let currentYear = now.getFullYear();
         let currentMonth = now.getMonth();
+        let noteGoalYear = now.getFullYear();
+        let isEditingNoteGoal = false;
         let selectedDateStr = todayStr;
         let mobileWeekOnly = false;
         let forceShowPeriod7Dates = new Set();
@@ -1090,6 +1129,7 @@
                 clubNotesData,
                 freeMemos,
                 themeNotes,
+                yearlyGoals,
                 updatedAt: Date.now()
             });
         }
@@ -1115,6 +1155,7 @@
                 if (data.clubNotesData && typeof data.clubNotesData === 'object') clubNotesData = data.clubNotesData;
                 if (data.freeMemos && typeof data.freeMemos === 'object') freeMemos = data.freeMemos;
                 if (Array.isArray(data.themeNotes)) themeNotes = data.themeNotes;
+                if (data.yearlyGoals && typeof data.yearlyGoals === 'object') yearlyGoals = data.yearlyGoals;
             } catch (e) {
                 console.error('applyPayloadSnapshot error', e);
             }
@@ -1139,6 +1180,7 @@
                 localStorage.setItem(STORAGE_KEYS.clubNotesData, JSON.stringify(clubNotesData));
                 localStorage.setItem(STORAGE_KEYS.freeMemos, JSON.stringify(freeMemos));
                 localStorage.setItem(STORAGE_KEYS.themeNotes, JSON.stringify(themeNotes));
+                localStorage.setItem(STORAGE_KEYS.yearlyGoals, JSON.stringify(yearlyGoals));
                 localStorage.setItem(STORAGE_KEYS.syncConfig, JSON.stringify(syncConfig));
                 if (syncCloud) pushStateToCloud();
             } catch (e) {
@@ -1205,6 +1247,8 @@
                 if (pFm && typeof pFm === 'object') freeMemos = pFm;
                 const pTn = JSON.parse(localStorage.getItem(STORAGE_KEYS.themeNotes) || 'null');
                 if (Array.isArray(pTn)) themeNotes = pTn;
+                const pYg = JSON.parse(localStorage.getItem(STORAGE_KEYS.yearlyGoals) || 'null');
+                if (pYg && typeof pYg === 'object') yearlyGoals = pYg;
                 const pSc = JSON.parse(localStorage.getItem(STORAGE_KEYS.syncConfig) || 'null');
                 if (pSc && typeof pSc === 'object') syncConfig = pSc;
             } catch (e) {
@@ -2450,54 +2494,76 @@
                     row.className = 'p-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white cursor-pointer flex items-center justify-between text-xs';
                     row.innerHTML = `
                         <div>
-                            <div class="font-extrabold text-slate-800">${c.date} ${c.title}</div>
-                            <div class="text-[11px] text-slate-500">${c.time || ''} ${c.place ? '@' + c.place : ''}</div>
+                            <div class="font-extrabold text-slate-800">${c.title}</div>
+                            <div class="text-[11px] text-slate-500">${c.date} ${c.time || ''} ${c.place ? '@' + c.place : ''}</div>
                         </div>
-                        <span class="text-[10px] font-bold text-indigo-600">編集</span>
                     `;
-                    row.addEventListener('click', () => openClubModal(c));
+                    row.addEventListener('click', () => {
+                        clubSelectedDateStr = c.date;
+                        openClubModal(c);
+                    });
                     upList.appendChild(row);
                 });
         }
 
-        function openClubDictDetailModal(cat, idx) {
-            const raw = cat.items[idx];
-            const obj = typeof raw === 'string' ? { name: raw, detail: '', image: '' } : { ...raw };
-            cat.items[idx] = obj;
-            editingDictModalState = { cat, idx, obj };
-
-            document.getElementById('club-dict-modal-title').textContent = `📋 【${cat.name}】練習メニュー詳細`;
-            document.getElementById('club-dict-modal-name').value = obj.name || '';
-            document.getElementById('club-dict-modal-detail').value = obj.detail || '';
-
-            const prevWrap = document.getElementById('club-dict-modal-img-preview-wrap');
-            const prevImg = document.getElementById('club-dict-modal-img-preview');
-            const clearBtn = document.getElementById('club-dict-modal-img-clear');
-            if (obj.image) {
-                prevImg.src = obj.image;
-                prevWrap.classList.remove('hidden');
-                clearBtn.classList.remove('hidden');
-            } else {
-                prevImg.src = '';
-                prevWrap.classList.add('hidden');
-                clearBtn.classList.add('hidden');
-            }
-            document.getElementById('club-dict-detail-modal').classList.remove('hidden');
-        }
-
-        // =========================================================
-        // 8.5 ノート（大項目＆小項目リスト）ビューレンダリング
-        // =========================================================
         const NOTE_THEME_STYLES = {
-            emerald: { card: 'bg-emerald-50/40 border-emerald-200', header: 'bg-emerald-100/70 text-emerald-900 border-emerald-200', bar: 'bg-emerald-500', btn: 'bg-emerald-600 hover:bg-emerald-700', pill: 'bg-emerald-100 text-emerald-800' },
-            sky: { card: 'bg-sky-50/40 border-sky-200', header: 'bg-sky-100/70 text-sky-900 border-sky-200', bar: 'bg-sky-500', btn: 'bg-sky-600 hover:bg-sky-700', pill: 'bg-sky-100 text-sky-800' },
-            amber: { card: 'bg-amber-50/40 border-amber-200', header: 'bg-amber-100/70 text-amber-900 border-amber-200', bar: 'bg-amber-500', btn: 'bg-amber-600 hover:bg-amber-700', pill: 'bg-amber-100 text-amber-800' },
-            rose: { card: 'bg-rose-50/40 border-rose-200', header: 'bg-rose-100/70 text-rose-900 border-rose-200', bar: 'bg-rose-500', btn: 'bg-rose-600 hover:bg-rose-700', pill: 'bg-rose-100 text-rose-800' },
-            purple: { card: 'bg-purple-50/40 border-purple-200', header: 'bg-purple-100/70 text-purple-900 border-purple-200', bar: 'bg-purple-500', btn: 'bg-purple-600 hover:bg-purple-700', pill: 'bg-purple-100 text-purple-800' },
-            indigo: { card: 'bg-indigo-50/40 border-indigo-200', header: 'bg-indigo-100/70 text-indigo-900 border-indigo-200', bar: 'bg-indigo-500', btn: 'bg-indigo-600 hover:bg-indigo-700', pill: 'bg-indigo-100 text-indigo-800' }
+            emerald: { card: 'bg-emerald-50/40 border-emerald-200', header: 'bg-emerald-100/70 border-emerald-200 text-emerald-900', bar: 'bg-emerald-500', btn: 'bg-emerald-600 hover:bg-emerald-700' },
+            sky: { card: 'bg-sky-50/40 border-sky-200', header: 'bg-sky-100/70 border-sky-200 text-sky-900', bar: 'bg-sky-500', btn: 'bg-sky-600 hover:bg-sky-700' },
+            amber: { card: 'bg-amber-50/40 border-amber-200', header: 'bg-amber-100/70 border-amber-200 text-amber-900', bar: 'bg-amber-500', btn: 'bg-amber-600 hover:bg-amber-700' },
+            rose: { card: 'bg-rose-50/40 border-rose-200', header: 'bg-rose-100/70 border-rose-200 text-rose-900', bar: 'bg-rose-500', btn: 'bg-rose-600 hover:bg-rose-700' },
+            purple: { card: 'bg-purple-50/40 border-purple-200', header: 'bg-purple-100/70 border-purple-200 text-purple-900', bar: 'bg-purple-500', btn: 'bg-purple-600 hover:bg-purple-700' },
+            indigo: { card: 'bg-indigo-50/40 border-indigo-200', header: 'bg-indigo-100/70 border-indigo-200 text-indigo-900', bar: 'bg-indigo-500', btn: 'bg-indigo-600 hover:bg-indigo-700' }
         };
 
+        function renderYearlyGoalCard() {
+            const yearSel = document.getElementById('note-goal-year-select');
+            const dispWrap = document.getElementById('note-goal-display-wrap');
+            const dispText = document.getElementById('note-goal-display-text');
+            const editWrap = document.getElementById('note-goal-edit-wrap');
+            const ta = document.getElementById('note-goal-textarea');
+            const toggleBtn = document.getElementById('note-goal-edit-toggle-btn');
+            if (!yearSel || !dispText) return;
+
+            if (!yearlyGoals || typeof yearlyGoals !== 'object') yearlyGoals = {};
+            const baseYear = now.getFullYear();
+            const yearSet = new Set([baseYear - 1, baseYear, baseYear + 1, noteGoalYear]);
+            Object.keys(yearlyGoals).forEach(y => {
+                const n = Number(y);
+                if (n) yearSet.add(n);
+            });
+            const sortedYears = Array.from(yearSet).sort((a, b) => b - a);
+            yearSel.innerHTML = sortedYears.map(y => {
+                const hasData = !!(yearlyGoals[String(y)] || '').trim();
+                const mark = y === baseYear ? '（今年）' : '';
+                return `<option value="${y}">${y}年${mark}${hasData ? ' ●' : ''}</option>`;
+            }).join('');
+            yearSel.value = String(noteGoalYear);
+
+            const curText = (yearlyGoals[String(noteGoalYear)] || '').trim();
+            if (curText) {
+                dispText.textContent = curText;
+                dispText.classList.remove('text-slate-400', 'font-bold');
+                dispText.classList.add('text-slate-800', 'font-black');
+            } else {
+                dispText.textContent = `${noteGoalYear}年の目標はまだ登録されていません（右上の「✏️ 編集」から入力できます）`;
+                dispText.classList.remove('text-slate-800', 'font-black');
+                dispText.classList.add('text-slate-400', 'font-bold');
+            }
+
+            if (isEditingNoteGoal) {
+                dispWrap.classList.add('hidden');
+                editWrap.classList.remove('hidden');
+                if (ta) ta.value = yearlyGoals[String(noteGoalYear)] || '';
+                if (toggleBtn) toggleBtn.classList.add('hidden');
+            } else {
+                dispWrap.classList.remove('hidden');
+                editWrap.classList.add('hidden');
+                if (toggleBtn) toggleBtn.classList.remove('hidden');
+            }
+        }
+
         function renderNotesView() {
+            renderYearlyGoalCard();
             const grid = document.getElementById('notes-groups-grid');
             const badge = document.getElementById('notes-total-badge');
             if (!grid) return;
@@ -3702,6 +3768,45 @@
                 e.preventDefault();
                 addNoteGroupAction();
             }
+        });
+
+        // 年ごとの目標イベント
+        document.getElementById('note-goal-prev-year-btn').addEventListener('click', () => {
+            noteGoalYear -= 1;
+            isEditingNoteGoal = false;
+            renderYearlyGoalCard();
+        });
+        document.getElementById('note-goal-next-year-btn').addEventListener('click', () => {
+            noteGoalYear += 1;
+            isEditingNoteGoal = false;
+            renderYearlyGoalCard();
+        });
+        document.getElementById('note-goal-year-select').addEventListener('change', (e) => {
+            noteGoalYear = Number(e.target.value) || now.getFullYear();
+            isEditingNoteGoal = false;
+            renderYearlyGoalCard();
+        });
+        document.getElementById('note-goal-edit-toggle-btn').addEventListener('click', () => {
+            isEditingNoteGoal = true;
+            renderYearlyGoalCard();
+            document.getElementById('note-goal-textarea')?.focus();
+        });
+        document.getElementById('note-goal-cancel-btn').addEventListener('click', () => {
+            isEditingNoteGoal = false;
+            renderYearlyGoalCard();
+        });
+        document.getElementById('note-goal-save-btn').addEventListener('click', () => {
+            const val = document.getElementById('note-goal-textarea').value.trim();
+            if (!yearlyGoals || typeof yearlyGoals !== 'object') yearlyGoals = {};
+            if (val) {
+                yearlyGoals[String(noteGoalYear)] = val;
+            } else {
+                delete yearlyGoals[String(noteGoalYear)];
+            }
+            isEditingNoteGoal = false;
+            saveAllState();
+            renderYearlyGoalCard();
+            showToast(`${noteGoalYear}年の目標を保存しました！`);
         });
 
         // 初期化実行
