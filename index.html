@@ -1552,10 +1552,23 @@
                     const curSubj = ov ? (ov.notMine ? '' : ov.subject) : (!isNoRegularClass ? (timetable[`${dow}_${p}`] || '') : '');
                     const curTime = getDayPeriodTimeObj(selectedDateStr, p);
 
+                    let slotOptionsHtml = `<option value="">-- 曜日・時限から選択して入力 --</option>`;
+                    for (let tdow = 1; tdow <= 5; tdow++) {
+                        for (let tp = 1; tp <= 7; tp++) {
+                            const sName = (timetable[`${tdow}_${tp}`] || '').trim();
+                            if (sName) {
+                                slotOptionsHtml += `<option value="${tdow}_${tp}">${dowNames[tdow]}${tp}：${sName}</option>`;
+                            }
+                        }
+                    }
+
                     const editor = document.createElement('div');
                     editor.className = 'inline-period-editor p-2.5 rounded-xl bg-amber-50 border border-amber-300 space-y-2 mt-1';
                     editor.innerHTML = `
                         <div class="text-[11px] font-extrabold text-amber-900">${p}限の授業・時間変更</div>
+                        <select class="inline-slot-sel w-full px-2 py-1 rounded-lg border border-amber-300 bg-white text-xs font-bold text-slate-700 cursor-pointer">
+                            ${slotOptionsHtml}
+                        </select>
                         <input type="text" class="inline-subj-inp w-full px-2.5 py-1 rounded-lg border border-amber-300 bg-white text-xs font-bold" value="${(curSubj || '').replace(/"/g, '&quot;')}" placeholder="科目名（空欄で空きコマ）">
                         <div class="flex items-center gap-1 text-[11px]">
                             <span class="font-bold text-slate-600">時間:</span>
@@ -1573,6 +1586,16 @@
                         </div>
                     `;
                     btn.closest('.p-2').after(editor);
+
+                    const slotSel = editor.querySelector('.inline-slot-sel');
+                    const subjInp = editor.querySelector('.inline-subj-inp');
+                    slotSel.addEventListener('change', () => {
+                        const val = slotSel.value;
+                        if (val) {
+                            const pickedSubj = (timetable[val] || '').trim();
+                            if (pickedSubj) subjInp.value = pickedSubj;
+                        }
+                    });
 
                     editor.querySelector('.inline-cancel-btn').addEventListener('click', () => editor.remove());
                     editor.querySelector('.inline-cut-btn').addEventListener('click', () => {
@@ -1594,12 +1617,18 @@
                     });
                     editor.querySelector('.inline-save-btn').addEventListener('click', () => {
                         const newSubj = editor.querySelector('.inline-subj-inp').value.trim();
+                        const selectedSlotVal = slotSel.value;
+                        let changeLabel = '変更';
+                        if (selectedSlotVal) {
+                            const [sdow, sp] = selectedSlotVal.split('_');
+                            changeLabel = `${dowNames[Number(sdow)]}${sp}へ`;
+                        }
                         const ns = editor.querySelector('.inline-tstart-inp').value;
                         const ne = editor.querySelector('.inline-tend-inp').value;
                         timetableOverrides[`${selectedDateStr}_${p}`] = {
                             subject: newSubj,
                             notMine: !newSubj,
-                            label: '変更'
+                            label: changeLabel
                         };
                         if (ns !== (curTime.start || '') || ne !== (curTime.end || '')) {
                             dayScheduleModes[selectedDateStr] = 'custom';
