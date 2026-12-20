@@ -1262,6 +1262,9 @@
         }
 
         let db = null;
+        let firebaseApp = null;
+        let firebaseAuth = null;
+        let currentUser = null;
         let unsubscribeCloud = null;
         let isApplyingRemote = false;
 
@@ -1269,7 +1272,7 @@
             const badge = document.getElementById('sync-status-badge');
             if (!syncConfig.roomId) {
                 if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>ローカル保存中`;
-                return;
+                return false;
             }
             try {
                 let fbConfig = null;
@@ -1278,15 +1281,23 @@
                 } else if (typeof __firebase_config !== 'undefined') {
                     fbConfig = JSON.parse(__firebase_config);
                 }
-                if (!fbConfig) return;
-                const app = initializeApp(fbConfig);
-                const auth = getAuth(app);
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
+                if (!fbConfig) {
+                    showToast('Firebase設定が見つかりません（同期・保存画面で設定を入力してください）');
+                    return false;
                 }
-                db = getFirestore(app);
+                if (!firebaseApp) {
+                    firebaseApp = initializeApp(fbConfig);
+                    firebaseAuth = getAuth(firebaseApp);
+                    db = getFirestore(firebaseApp);
+                }
+                if (!firebaseAuth.currentUser) {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(firebaseAuth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(firebaseAuth);
+                    }
+                }
+                currentUser = firebaseAuth.currentUser;
                 const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
                 const roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'sharedWorkspaces', syncConfig.roomId);
                 if (unsubscribeCloud) unsubscribeCloud();
@@ -1299,14 +1310,21 @@
                         setTimeout(() => { isApplyingRemote = false; }, 300);
                     }
                     if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-500"></span>クラウド同期中 (${syncConfig.roomId})`;
+                }, (err) => {
+                    console.error('onSnapshot error', err);
+                    if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span>同期エラー`;
+                    showToast('クラウド同期エラー：通信状態や設定をご確認ください');
                 });
+                return true;
             } catch (e) {
                 console.warn('Cloud sync init skipped', e);
+                showToast('クラウド接続に失敗しました：設定JSONをご確認ください');
+                return false;
             }
         }
 
         async function pushStateToCloud() {
-            if (!db || !syncConfig.roomId || isApplyingRemote) return;
+            if (!db || !currentUser || !syncConfig.roomId || isApplyingRemote) return;
             try {
                 const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
                 const roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'sharedWorkspaces', syncConfig.roomId);
