@@ -3625,6 +3625,20 @@
             }
         });
 
+        const copyAllTextBtn = document.getElementById('copy-all-text-btn');
+        if (copyAllTextBtn) {
+            copyAllTextBtn.addEventListener('click', () => {
+                const payload = buildPayloadSnapshot();
+                const ta = document.createElement('textarea');
+                ta.value = payload;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('全データをコピーしました！LINEやメモに貼り付けてください');
+            });
+        }
+
         document.getElementById('save-sync-config-btn').addEventListener('click', async () => {
             syncConfig.roomId = document.getElementById('sync-room-id-input').value.trim();
             syncConfig.firebaseConfigStr = document.getElementById('sync-firebase-config-input').value.trim();
