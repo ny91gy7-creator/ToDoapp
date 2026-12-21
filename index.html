@@ -102,8 +102,11 @@
                 <button type="button" id="open-handover-modal-btn" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition-all">
                     📋 引継ぎ資料
                 </button>
+                <button type="button" id="quick-one-tap-sync-btn" class="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow-xs transition-all" title="ワンタップで最新データを送受信">
+                    🔄 同期
+                </button>
                 <button type="button" id="open-sync-modal-btn" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition-all">
-                    ☁️ 同期・保存
+                    ☁️ 設定
                 </button>
             </div>
         </div>
@@ -147,6 +150,13 @@
                             <span id="day-memo-insight-count" class="text-[11px] font-extrabold text-amber-600">0件</span>
                         </div>
                         <textarea id="day-memo-insight-textarea" rows="3" class="w-full p-2 rounded-xl border border-slate-200 bg-amber-50/20 focus:bg-white text-xs leading-relaxed" placeholder="1行1件で入力（来年度への改善・反省等）..."></textarea>
+                    </div>
+                    <div class="space-y-1 pt-1 border-t border-slate-100">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold text-emerald-700">📖 日記</span>
+                            <span id="day-memo-diary-status" class="text-[10px] font-bold text-emerald-600"></span>
+                        </div>
+                        <textarea id="day-memo-diary-textarea" rows="3" class="w-full p-2 rounded-xl border border-emerald-200/80 bg-emerald-50/20 focus:bg-white text-xs leading-relaxed" placeholder="今日あったこと・気持ち・ちょっとした記録..."></textarea>
                     </div>
                 </div>
 
@@ -755,6 +765,7 @@
                 <button type="button" id="gen-handover-tasks-btn" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold border border-indigo-200">🗂️ 校務・仕事記録を出力</button>
                 <button type="button" id="gen-handover-lessons-btn" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold border border-emerald-200">📚 1年間の授業記録を出力</button>
                 <button type="button" id="gen-handover-memos-btn" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-extrabold border border-amber-200">📝 事務連絡・気づきメモを出力</button>
+                <button type="button" id="gen-handover-diary-btn" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-extrabold border border-teal-200">📖 日記を出力</button>
                 <button type="button" id="gen-handover-club-btn" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-extrabold border border-rose-200">🏆 部活メニュー・メモを出力</button>
                 <button type="button" id="gen-handover-all-btn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold">✨ すべてまとめて出力</button>
                 <button type="button" id="copy-handover-btn" class="ml-auto px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">📋 クリップボードにコピー</button>
@@ -783,6 +794,19 @@
                         <input type="file" id="import-json-input" accept=".json" class="hidden">
                     </label>
                     <button type="button" id="scan-legacy-data-btn" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold">🔍 ブラウザ内旧データ再検索</button>
+                </div>
+            </div>
+
+            <!-- かんたんテキスト引き継ぎ（LINE・メモ経由） -->
+            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <h4 class="text-xs font-extrabold text-emerald-900">📋 かんたん引き継ぎ（コピー＆貼り付け）</h4>
+                    <button type="button" id="copy-all-text-btn" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">📋 全データをコピー</button>
+                </div>
+                <p class="text-[11px] text-emerald-800 leading-relaxed">同期がうまくいかない時は、PCで「全データをコピー」→自分のLINE（Keepメモ等）に送信→スマホで下の枠に貼り付けて「復元」を押すだけで時間割も全部移せます。</p>
+                <textarea id="paste-import-text-area" rows="2" placeholder="コピーしたデータをここに貼り付けてください..." class="w-full p-2 rounded-xl border border-emerald-300 bg-white font-mono text-[10px]"></textarea>
+                <div class="flex justify-end">
+                    <button type="button" id="exec-paste-import-btn" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">📥 貼り付けたデータから復元</button>
                 </div>
             </div>
 
@@ -1841,7 +1865,8 @@
         function ensureDayMemoObj(dateStr) {
             if (!freeMemos || typeof freeMemos !== 'object') freeMemos = { byDate: {} };
             if (!freeMemos.byDate || typeof freeMemos.byDate !== 'object') freeMemos.byDate = {};
-            if (!freeMemos.byDate[dateStr]) freeMemos.byDate[dateStr] = { adminText: '', insightText: '' };
+            if (!freeMemos.byDate[dateStr]) freeMemos.byDate[dateStr] = { adminText: '', insightText: '', diaryText: '' };
+            if (typeof freeMemos.byDate[dateStr].diaryText !== 'string') freeMemos.byDate[dateStr].diaryText = '';
             return freeMemos.byDate[dateStr];
         }
 
@@ -1852,16 +1877,20 @@
             const entry = ensureDayMemoObj(selectedDateStr);
             const adminTa = document.getElementById('day-memo-admin-textarea');
             const insightTa = document.getElementById('day-memo-insight-textarea');
+            const diaryTa = document.getElementById('day-memo-diary-textarea');
             if (adminTa && adminTa.value !== (entry.adminText || '')) adminTa.value = entry.adminText || '';
             if (insightTa && insightTa.value !== (entry.insightText || '')) insightTa.value = entry.insightText || '';
+            if (diaryTa && diaryTa.value !== (entry.diaryText || '')) diaryTa.value = entry.diaryText || '';
             const aCnt = countNonEmptyLines(entry.adminText);
             const iCnt = countNonEmptyLines(entry.insightText);
             const aEl = document.getElementById('day-memo-admin-count');
             const iEl = document.getElementById('day-memo-insight-count');
             const tEl = document.getElementById('selected-date-memo-total-badge');
+            const dEl = document.getElementById('day-memo-diary-status');
             if (aEl) aEl.textContent = `${aCnt}件`;
             if (iEl) iEl.textContent = `${iCnt}件`;
             if (tEl) tEl.textContent = `計 ${aCnt + iCnt}件`;
+            if (dEl) dEl.textContent = (entry.diaryText || '').trim() ? '記録あり' : '';
         }
 
         function renderTaskList() {
@@ -2962,6 +2991,24 @@
                 lines.push('');
             }
 
+            if (mode === 'diary' || mode === 'all') {
+                lines.push('====================================');
+                lines.push('【📖 日記記録】');
+                lines.push('====================================');
+                const dates = Object.keys(freeMemos?.byDate || {}).filter(isDateInSelectedAcademicYear).sort();
+                let dCount = 0;
+                dates.forEach(dStr => {
+                    const obj = freeMemos.byDate[dStr];
+                    const dTxt = (obj.diaryText || '').trim();
+                    if (!dTxt) return;
+                    dCount++;
+                    lines.push(`\n■ ${dStr}`);
+                    lines.push(dTxt);
+                });
+                if (dCount === 0) lines.push('\n（日記の記録はまだありません）');
+                lines.push('');
+            }
+
             if (mode === 'club' || mode === 'all') {
                 lines.push('====================================');
                 lines.push('【4. 部活動 課題・練習メニュー・振り返り記録】');
@@ -3323,6 +3370,7 @@
         document.getElementById('gen-handover-tasks-btn').addEventListener('click', () => generateHandoverText('tasks'));
         document.getElementById('gen-handover-lessons-btn').addEventListener('click', () => generateHandoverText('lessons'));
         document.getElementById('gen-handover-memos-btn').addEventListener('click', () => generateHandoverText('memos'));
+        document.getElementById('gen-handover-diary-btn').addEventListener('click', () => generateHandoverText('diary'));
         document.getElementById('gen-handover-club-btn').addEventListener('click', () => generateHandoverText('club'));
         document.getElementById('gen-handover-all-btn').addEventListener('click', () => generateHandoverText('all'));
         document.getElementById('copy-handover-btn').addEventListener('click', () => {
@@ -3349,6 +3397,13 @@
             const insightCnt = countNonEmptyLines(entry.insightText);
             document.getElementById('day-memo-insight-count').textContent = `${insightCnt}件`;
             document.getElementById('selected-date-memo-total-badge').textContent = `計 ${adminCnt + insightCnt}件`;
+            saveAllState();
+        });
+        document.getElementById('day-memo-diary-textarea').addEventListener('input', (e) => {
+            const entry = ensureDayMemoObj(selectedDateStr);
+            entry.diaryText = e.target.value;
+            const statusEl = document.getElementById('day-memo-diary-status');
+            if (statusEl) statusEl.textContent = e.target.value.trim() ? '記録あり' : '';
             saveAllState();
         });
 
@@ -3506,14 +3561,68 @@
         });
         document.getElementById('close-sync-modal-btn').addEventListener('click', () => document.getElementById('sync-modal').classList.add('hidden'));
 
-        document.getElementById('export-json-btn').addEventListener('click', () => {
-            const blob = new Blob([buildPayloadSnapshot()], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `school_planner_backup_${todayStr}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
+        // ヘッダー右上のワンタップ同期ボタン（受信→送信を1回で実行）
+        const quickSyncBtn = document.getElementById('quick-one-tap-sync-btn');
+        if (quickSyncBtn) {
+            quickSyncBtn.addEventListener('click', async () => {
+                if (!syncConfig.roomId) {
+                    document.getElementById('open-sync-modal-btn').click();
+                    showToast('最初に1回だけ「同期ルームID（合言葉）」を入力して保存してください');
+                    return;
+                }
+                const origText = quickSyncBtn.textContent;
+                quickSyncBtn.textContent = '⏳ 同期中...';
+                quickSyncBtn.disabled = true;
+                try {
+                    if (!db) await initCloudSync();
+                    if (!db) {
+                        showToast('クラウド接続できませんでした（右の「☁️ 設定」から設定を確認してください）');
+                        return;
+                    }
+                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                    const roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'sharedWorkspaces', syncConfig.roomId);
+                    const snap = await getDoc(roomDocRef);
+                    if (snap.exists() && snap.data().payload) {
+                        isApplyingRemote = true;
+                        applyPayloadSnapshot(snap.data().payload);
+                        saveAllState(false);
+                        renderAll();
+                        setTimeout(() => { isApplyingRemote = false; }, 300);
+                        const ttCount = Object.values(timetable || {}).filter(v => String(v || '').trim()).length;
+                        showToast(`同期完了！（予定${items.length}件 / 時間割${ttCount}コマ）`);
+                    } else {
+                        await pushStateToCloud();
+                        showToast('クラウドに初回データを保存しました！');
+                    }
+                } catch (e) {
+                    console.error('quick-one-tap-sync error', e);
+                    showToast('同期に失敗しました：通信状態や設定をご確認ください');
+                } finally {
+                    quickSyncBtn.textContent = origText;
+                    quickSyncBtn.disabled = false;
+                }
+            });
+        }
+
+        document.getElementById('exec-paste-import-btn').addEventListener('click', () => {
+            const raw = document.getElementById('paste-import-text-area').value.trim();
+            if (!raw) {
+                showToast('貼り付け欄が空です');
+                return;
+            }
+            try {
+                JSON.parse(raw);
+                applyPayloadSnapshot(raw);
+                saveAllState(false);
+                renderAll();
+                document.getElementById('paste-import-text-area').value = '';
+                const ttCount = Object.values(timetable || {}).filter(v => String(v || '').trim()).length;
+                const sumBox = document.getElementById('sync-data-summary-box');
+                if (sumBox) sumBox.textContent = `現在のデータ: 予定・仕事 ${items.length}件 / 時間割 ${ttCount}コマ`;
+                showToast(`復元完了！（予定${items.length}件 / 時間割${ttCount}コマ）`);
+            } catch (e) {
+                showToast('データの形式が正しくありません。全文をコピーして貼り付けてください');
+            }
         });
 
         document.getElementById('save-sync-config-btn').addEventListener('click', async () => {
