@@ -152,11 +152,14 @@
                         <textarea id="day-memo-insight-textarea" rows="3" class="w-full p-2 rounded-xl border border-slate-200 bg-amber-50/20 focus:bg-white text-xs leading-relaxed" placeholder="1行1件で入力（来年度への改善・反省等）..."></textarea>
                     </div>
                     <div class="space-y-1 pt-1 border-t border-slate-100">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-extrabold text-emerald-700">📖 日記</span>
+                        <button type="button" id="toggle-day-diary-btn" class="w-full flex items-center justify-between py-0.5 text-left hover:opacity-80 cursor-pointer" title="クリックで日記を開閉">
+                            <span class="text-[11px] font-extrabold text-emerald-700 flex items-center gap-1">
+                                <span id="toggle-day-diary-arrow" class="text-[10px]">▸</span>
+                                <span>📖 日記</span>
+                            </span>
                             <span id="day-memo-diary-status" class="text-[10px] font-bold text-emerald-600"></span>
-                        </div>
-                        <textarea id="day-memo-diary-textarea" rows="3" class="w-full p-2 rounded-xl border border-emerald-200/80 bg-emerald-50/20 focus:bg-white text-xs leading-relaxed" placeholder="今日あったこと・気持ち・ちょっとした記録..."></textarea>
+                        </button>
+                        <textarea id="day-memo-diary-textarea" rows="3" class="hidden w-full p-2 rounded-xl border border-emerald-200/80 bg-emerald-50/20 focus:bg-white text-xs leading-relaxed" placeholder="今日あったこと・気持ち・ちょっとした記録..."></textarea>
                     </div>
                 </div>
 
@@ -3405,6 +3408,14 @@
             const statusEl = document.getElementById('day-memo-diary-status');
             if (statusEl) statusEl.textContent = e.target.value.trim() ? '記録あり' : '';
             saveAllState();
+        });
+        document.getElementById('toggle-day-diary-btn').addEventListener('click', () => {
+            const ta = document.getElementById('day-memo-diary-textarea');
+            const arrow = document.getElementById('toggle-day-diary-arrow');
+            if (!ta) return;
+            const isHidden = ta.classList.toggle('hidden');
+            if (arrow) arrow.textContent = isHidden ? '▸' : '▾';
+            if (!isHidden) ta.focus();
         });
 
         // 部活ページの練習メニュー・振り返りメモ・辞書・課題リスト操作
